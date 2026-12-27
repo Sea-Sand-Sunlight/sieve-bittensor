@@ -17,7 +17,7 @@ Measured 24/12: local lock cost 1,000 TAO; testnet lock cost 1.0 TAO.
 
 Wallet creation is an owner step. This repo never stores a mnemonic.
 
-26/12 localnet: subnet 2 registered and started; UIDs 0/1/2 = owner/validator/miner. Testnet faucet used: `https://taoswap.org/testnet-faucet` (2 TAO per claim). Testnet `register-subnet` waits for `NetworkRateLimit` 720 blocks after the last network registration. 26/12 04:14Z: last testnet registration block 8,742,843 (netuid 789); next open block 8,743,563.
+26/12 localnet: subnet 2 registered and started; UIDs 0/1/2 = owner/validator/miner. Testnet live subnet is NetUID **792**, not localnet id 2. Faucet: `https://taoswap.org/testnet-faucet`. Public read: `python3 scripts/show_testnet.py`.
 
 If `btcli` asks `wallet-hotkey [default]:`, press Enter. Password comes after that.
 

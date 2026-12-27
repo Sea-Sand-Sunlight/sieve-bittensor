@@ -29,5 +29,5 @@ Curation quality is cheap to copy and expensive to audit by hand. Competing mine
 ## Limits (stated)
 
 - Fixture corpus, not a live crawl.
-- HTTP demo is local. Submission NetUID is the live testnet id, not localnet id 2.
+- HTTP demo is local. Submission NetUID is live testnet **792**, not localnet id 2.
 - Gold labels in this prototype are derived from fixture flags. A later round can delay gold reveal.

@@ -29,9 +29,9 @@ def wait_health(url: str, tries: int = 40) -> None:
 
 def main() -> None:
     miners = [
-        ("honest", 8091),
-        ("lazy", 8092),
-        ("poisoner", 8093),
+        ("honest", 8094),
+        ("lazy", 8095),
+        ("poisoner", 8096),
     ]
     procs = []
     try:

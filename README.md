@@ -2,7 +2,7 @@
 
 Track 1 subnet for the 2026 Bittensor Global Hackathon: miners curate public records; validators score uniqueness, poison filtering, and delayed gold labels.
 
-This tree is a working local prototype. Testnet NetUID is assigned only after `register-subnet` succeeds. Do not treat local scores or localnet id `2` as the submission NetUID.
+**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id.
 
 ## What to run on a Mac
 
@@ -16,23 +16,35 @@ python3 -m sieve.sim
 python3 scripts/local_http_demo.py
 ```
 
-Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: `docs/LOCALNET.md`. Incentive: `docs/INCENTIVE.md`. Pitch: `docs/PITCH.md`. Demo shot list: `docs/DEMO.md`.
+Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: `docs/LOCALNET.md`. Incentive: `docs/INCENTIVE.md`. Pitch: `docs/PITCH.md`. Demo shot list: `docs/DEMO.md`. Testnet: `docs/TESTNET.md`. HackQuest paste text: `docs/SUBMIT.md`.
 
-HTTP miner / validator:
+HTTP miner / validator (local, no chain):
 
 ```bash
 python3 neurons/miner.py --port 8091 --strategy honest
 python3 neurons/validator.py --miner http://127.0.0.1:8091
 ```
 
-`--network test` stays refused in the neuron scripts until a live testnet netuid is passed. Local HTTP demo does not need the chain.
+Testnet miner / validator for NetUID 792:
+
+```bash
+python3 neurons/miner.py --network test --netuid 792 --port 8091 --strategy honest
+python3 neurons/validator.py --network test --netuid 792 --miner http://127.0.0.1:8091 --loop
+```
+
+Public read of the live subnet, no wallet:
+
+```bash
+python3 scripts/show_testnet.py
+```
 
 ## Layout
 
 - `sieve/incentive.py` — scoring, copy penalty, EMA
 - `sieve/miner_logic.py` — honest / lazy / poisoner / copier
-- `neurons/miner.py`, `neurons/validator.py` — local processes
-- `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`
+- `neurons/miner.py`, `neurons/validator.py` — local and testnet processes
+- `scripts/show_testnet.py` — public read of NetUID 792
+- `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/TESTNET.md`, `docs/SUBMIT.md`
 
 ## Disclosure
 

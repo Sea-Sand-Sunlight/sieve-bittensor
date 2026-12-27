@@ -6,4 +6,4 @@ Buyers: dataset curators, eval-set builders, and small labs that need a replayab
 
 Why they pay later: a signed keep-set with hashes can be audited. Emission bootstraps miners; a paid API for keep-set export is the path beyond emissions.
 
-Mainnet is out of scope for this hackathon. Testnet subnet + NetUID is the Track 1 requirement.
+Mainnet is out of scope for this hackathon. The live testnet subnet is NetUID 792.
