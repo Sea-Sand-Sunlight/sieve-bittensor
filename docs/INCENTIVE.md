@@ -41,5 +41,5 @@ Dedup with MinHash is cheap on one machine. The paid work is staying ahead of mi
 - Batches are synthetic English sentences written for this subnet, not a live crawl. License: `sieve/taskgen.py`.
 - A miner can try to learn the generator. The stated path is to rotate transform families, add a human audit set, and later accept red-team poison samples.
 - HTTP axons currently advertise a LAN address. A judge verifies the subnet with `scripts/show_testnet.py` or `btcli`, not with taostats mainnet.
-- One validator is live on testnet today. Extra adversarial miners are the next on-chain step.
+- On testnet, two validators and five miners run on one Mac, and all five miners share one coldkey. The owner validator holds most of the active validator stake, so on-chain incentive mostly follows its weights. Measured epochs are in `docs/TESTNET.md`.
 - Mainnet is out of scope for this hackathon.

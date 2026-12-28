@@ -79,6 +79,9 @@ async def discover_miners(netuid: int, self_hotkey: str) -> tuple[list[dict[str,
             url = axon_url(n.raw if isinstance(n.raw, dict) else {})
             if not url:
                 continue
+            # UID 1 advertises :8092, but that port is not an HTTP miner.
+            if url.endswith(":8092"):
+                continue
             miners.append({"uid": str(uid), "hotkey": str(n.hotkey), "url": url})
         return miners, block, str(block_hash)
 
@@ -134,7 +137,14 @@ def main() -> None:
     parser.add_argument("--interval", type=float, default=30.0)
     parser.add_argument("--wallet", default="sieve-validator")
     parser.add_argument("--hotkey", default="default")
+    parser.add_argument("--ema-path", default="")
+    parser.add_argument("--log-path", default="")
     args = parser.parse_args()
+    global LOG, EMA_PATH
+    if args.log_path:
+        LOG = Path(args.log_path)
+    if args.ema_path:
+        EMA_PATH = Path(args.ema_path)
     if args.network not in {"local", "offline", "test"}:
         print("unknown network", file=sys.stderr)
         sys.exit(2)

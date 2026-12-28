@@ -41,6 +41,7 @@ async def main() -> None:
                     "active": bool(n.active),
                     "validator_permit": bool(n.validator_permit),
                     "stake": str(n.total_stake),
+                    "incentive": int((n.raw or {}).get("incentive") or 0),
                 }
                 for n in neurons
             ],

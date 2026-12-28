@@ -18,6 +18,8 @@ python3 scripts/local_http_demo.py
 
 Local simulation (8 rounds, measured 28/12/2026): honest EMA ≈ 0.825; honest exact-hash ≈ 0.674; random ≈ 0.095; lazy, drop-all, copier, and poisoner 0. These are local numbers, not a testnet score.
 
+Live testnet (28/12/2026, epochs 36–38): two validators scored five miners. Honest ranked above honest-b in both UID 1 weights and on-chain incentive, while lazy, copier, and poisoner received 0. Details: `docs/TESTNET.md`.
+
 Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: `docs/LOCALNET.md`. Incentive: `docs/INCENTIVE.md`. Pitch: `docs/PITCH.md`. Demo shot list: `docs/DEMO.md`. Testnet: `docs/TESTNET.md`.
 
 HTTP miner / validator (local, no chain). Miners require `btauth/1` from a permitted validator hotkey:

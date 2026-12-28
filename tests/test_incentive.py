@@ -190,6 +190,30 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(self._post(body, headers), 200)
         self.assertEqual(self._post(body, headers), 401)
 
+    def test_http_copier_replays_stale_ids(self) -> None:
+        MinerHandler.strategy = "copier"
+        MinerHandler.last_response = None
+        try:
+            scores = []
+            for rid in ("copy-1", "copy-2"):
+                challenge, labels, _ = _task(round_id=rid)
+                body = json.dumps(challenge).encode("utf-8")
+                headers = {"Content-Type": "application/json"}
+                headers.update(
+                    sign_headers(VAL, method="POST", path="/curate", body=body, receiver_ss58=MINER.ss58_address)
+                )
+                req = urllib.request.Request(
+                    "http://127.0.0.1:18091/curate", data=body, headers=headers, method="POST"
+                )
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                scores.append(score_one(payload, challenge, labels))
+            self.assertEqual(scores[0]["score"], 0.0)
+            self.assertEqual(scores[1]["reason"], "unknown_id")
+        finally:
+            MinerHandler.strategy = "honest"
+            MinerHandler.last_response = None
+
     def test_hotkey_without_permit_rejected(self) -> None:
         body = self._challenge_body()
         headers = {"Content-Type": "application/json"}

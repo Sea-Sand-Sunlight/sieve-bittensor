@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
@@ -13,6 +14,7 @@ from sieve.miner_logic import (
     honest_decide,
     lazy_decide,
     poison_decide,
+    replay_decide,
 )
 from sieve.protocol import MAX_BODY_BYTES, challenge_records, parse_response
 
@@ -21,6 +23,7 @@ STRATEGIES: dict[str, Callable[..., dict[str, Any]]] = {
     "honest-b": honest_b_decide,
     "lazy": lazy_decide,
     "poisoner": poison_decide,
+    "copier": replay_decide,
 }
 
 
@@ -28,6 +31,8 @@ class MinerHandler(BaseHTTPRequestHandler):
     strategy = "honest"
     gate: AuthGate | None = None
     require_auth = True
+    last_response: dict[str, Any] | None = None
+    copier_lock = threading.Lock()
 
     def log_message(self, fmt: str, *args: Any) -> None:
         return
@@ -84,8 +89,17 @@ class MinerHandler(BaseHTTPRequestHandler):
         if not challenge_records(challenge):
             self.send_error(400, "bad challenge")
             return
-        decide = STRATEGIES.get(self.strategy, honest_decide)
-        response = decide(challenge)
+        if self.strategy == "copier":
+            with self.copier_lock:
+                response = replay_decide(challenge, self.last_response)
+                if parse_response(response, challenge["round_id"]) is None:
+                    # First round has nothing to replay; emit a well-formed keep-all
+                    # so the next round can replay stale ids and score 0.
+                    response = lazy_decide(challenge)
+                MinerHandler.last_response = response
+        else:
+            decide = STRATEGIES.get(self.strategy, honest_decide)
+            response = decide(challenge)
         if parse_response(response, challenge["round_id"]) is None:
             self.send_error(500, "miner produced invalid response")
             return
