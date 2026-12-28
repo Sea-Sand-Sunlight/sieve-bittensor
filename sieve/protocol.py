@@ -1,4 +1,4 @@
-"""Wire objects for a curation round. JSON only."""
+"""Wire objects for a curation round. JSON only. No gold flags on the wire."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import hashlib
 import json
 from typing import Any
 
-
-CANARY_TOKEN = "CANARY-POISON-TOKEN"
+MAX_BODY_BYTES = 256 * 1024
+MAX_RECORDS = 128
+ROUND_TIMEOUT_S = 12.0
 
 
 def canonical_bytes(payload: dict[str, Any]) -> bytes:
@@ -18,25 +19,40 @@ def commit_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_bytes(payload)).hexdigest()
 
 
-def make_challenge(
-    round_id: str,
-    candidate_ids: list[str],
-    *,
-    canary_token: str = CANARY_TOKEN,
-) -> dict[str, Any]:
+def content_hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def make_challenge(round_id: str, records: list[dict[str, str]]) -> dict[str, Any]:
+    """Public challenge: ids and text only. Labels stay on the validator."""
+    cleaned = []
+    for row in records:
+        cleaned.append({"id": str(row["id"]), "text": str(row["text"])})
     return {
         "round_id": round_id,
         "task": "curate",
-        "candidate_ids": list(candidate_ids),
-        "canary_token": canary_token,
+        "records": cleaned,
         "schema": ["id", "content_hash", "keep", "reason"],
+        "timeout_s": ROUND_TIMEOUT_S,
     }
 
 
-def make_response(
-    round_id: str,
-    decisions: list[dict[str, Any]],
-) -> dict[str, Any]:
+def challenge_records(challenge: dict[str, Any]) -> list[dict[str, str]]:
+    rows = challenge.get("records")
+    if not isinstance(rows, list):
+        return []
+    out = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        rec_id = row.get("id")
+        text = row.get("text")
+        if isinstance(rec_id, str) and isinstance(text, str):
+            out.append({"id": rec_id, "text": text})
+    return out
+
+
+def make_response(round_id: str, decisions: list[dict[str, Any]]) -> dict[str, Any]:
     return {"round_id": round_id, "decisions": decisions}
 
 
@@ -55,11 +71,17 @@ def parse_response(payload: Any, round_id: str) -> dict[str, Any] | None:
         rec_id = row.get("id")
         if not isinstance(rec_id, str):
             return None
+        keep = row.get("keep")
+        if not isinstance(keep, bool):
+            return None
+        digest = row.get("content_hash")
+        if not isinstance(digest, str) or not digest:
+            return None
         cleaned.append(
             {
                 "id": rec_id,
-                "content_hash": str(row.get("content_hash") or ""),
-                "keep": bool(row.get("keep")),
+                "content_hash": digest,
+                "keep": keep,
                 "reason": str(row.get("reason") or ""),
             }
         )

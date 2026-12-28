@@ -1,6 +1,6 @@
-# Sieve
+# Sieve · data-curation subnet · NetUID 792
 
-Track 1 subnet for the 2026 Bittensor Global Hackathon: miners curate public records; validators score uniqueness, poison filtering, and delayed gold labels.
+Sieve is a Track 1 subnet for the 2026 Bittensor Global Hackathon. Miners keep one copy of each unique public record and drop near-duplicates, junk, and poisoned rows. Validators generate a fresh labelled batch per miner, score the answers, and set weights.
 
 **Live testnet NetUID: `792`.** Localnet id `2` is not the submission id.
 
@@ -16,20 +16,22 @@ python3 -m sieve.sim
 python3 scripts/local_http_demo.py
 ```
 
-Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: `docs/LOCALNET.md`. Incentive: `docs/INCENTIVE.md`. Pitch: `docs/PITCH.md`. Demo shot list: `docs/DEMO.md`. Testnet: `docs/TESTNET.md`. HackQuest paste text: `docs/SUBMIT.md`.
+Local simulation (8 rounds, measured 28/12/2026): honest EMA ≈ 0.825; honest exact-hash ≈ 0.674; random ≈ 0.095; lazy, drop-all, copier, and poisoner 0. These are local numbers, not a testnet score.
 
-HTTP miner / validator (local, no chain):
+Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: `docs/LOCALNET.md`. Incentive: `docs/INCENTIVE.md`. Pitch: `docs/PITCH.md`. Demo shot list: `docs/DEMO.md`. Testnet: `docs/TESTNET.md`.
+
+HTTP miner / validator (local, no chain). Miners require `btauth/1` from a permitted validator hotkey:
 
 ```bash
 python3 neurons/miner.py --port 8091 --strategy honest
 python3 neurons/validator.py --miner http://127.0.0.1:8091
 ```
 
-Testnet miner / validator for NetUID 792:
+Testnet miner / validator for NetUID 792. Wallet files stay outside this repo:
 
 ```bash
-python3 neurons/miner.py --network test --netuid 792 --port 8091 --strategy honest
-python3 neurons/validator.py --network test --netuid 792 --miner http://127.0.0.1:8091 --loop
+python3 neurons/miner.py --network test --netuid 792 --port 8091 --strategy honest --wallet sieve-miner --hotkey default
+python3 neurons/validator.py --network test --netuid 792 --loop --wallet sieve-validator --hotkey default
 ```
 
 Public read of the live subnet, no wallet:
@@ -38,17 +40,21 @@ Public read of the live subnet, no wallet:
 python3 scripts/show_testnet.py
 ```
 
+`taostats.io` does not index Bittensor testnet. Use the command above or `btcli subnet metagraph --netuid 792 --network test`.
+
 ## Layout
 
-- `sieve/incentive.py` — scoring, copy penalty, EMA
-- `sieve/miner_logic.py` — honest / lazy / poisoner / copier
+- `sieve/taskgen.py` — validator-side batch generator; labels never go on the wire
+- `sieve/incentive.py` — duplicate F1, poison F1, EMA, burn on all-zero
+- `sieve/miner_logic.py` — honest / honest-b / lazy / poisoner / copier
+- `sieve/auth.py` — `btauth/1` sign and verify
 - `neurons/miner.py`, `neurons/validator.py` — local and testnet processes
 - `scripts/show_testnet.py` — public read of NetUID 792
-- `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/TESTNET.md`, `docs/SUBMIT.md`
+- `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/TESTNET.md`
 
 ## Disclosure
 
-New code for this hackathon. No code copied from other trees in the parent repository.
+New code for this hackathon.
 
 ## License
 

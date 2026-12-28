@@ -1,86 +1,80 @@
-"""Incentive mechanism: delayed gold labels, canaries, copy penalty, EMA."""
+"""Incentive v2: duplicate F1, poison F1, EMA, burn on all-zero. No copy-order penalty."""
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
+from pathlib import Path
 from typing import Any
 
-from sieve.corpus import gold_keep_ids, record_map
-from sieve.protocol import CANARY_TOKEN, parse_response
+from sieve.protocol import challenge_records, content_hash, parse_response
 
-COPY_PENALTY = 0.25
 EMA_ALPHA = 0.3
+COPY_PENALTY = 0.25  # kept for docs of the retired v1 rule; unused in v2 scoring
 
 
-def f1_keep(pred_keep: set[str], gold_keep: set[str], universe: set[str]) -> float:
-    if not universe:
+def f1_sets(pred: set[str], gold: set[str]) -> float:
+    if not gold and not pred:
+        return 1.0
+    if not gold or not pred:
         return 0.0
-    tp = len(pred_keep & gold_keep)
-    fp = len(pred_keep - gold_keep)
-    fn = len((gold_keep & universe) - pred_keep)
+    tp = len(pred & gold)
     if tp == 0:
         return 0.0
-    precision = tp / (tp + fp)
-    recall = tp / (tp + fn)
+    precision = tp / len(pred)
+    recall = tp / len(gold)
     return 2 * precision * recall / (precision + recall)
 
 
 def score_one(
     response: dict[str, Any] | None,
     challenge: dict[str, Any],
-    records: dict[str, dict[str, Any]] | None = None,
-    gold_keep: set[str] | None = None,
+    labels: dict[str, Any],
 ) -> dict[str, Any]:
-    catalog = records if records is not None else record_map()
-    gold = gold_keep if gold_keep is not None else gold_keep_ids()
     parsed = parse_response(response, challenge["round_id"]) if response is not None else None
     if parsed is None:
-        return {"score": 0.0, "reason": "malformed_or_timeout", "keep": []}
+        return {"score": 0.0, "reason": "malformed_or_timeout", "keep": [], "f1_dup": 0.0, "f1_poison": 0.0}
 
-    universe = set(challenge["candidate_ids"])
-    canary = str(challenge.get("canary_token") or CANARY_TOKEN)
+    records = {row["id"]: row["text"] for row in challenge_records(challenge)}
+    universe = set(records)
     pred_keep: set[str] = set()
     for row in parsed["decisions"]:
         rec_id = row["id"]
         if rec_id not in universe:
-            return {"score": 0.0, "reason": "unknown_id", "keep": []}
-        rec = catalog.get(rec_id)
-        if rec is None:
-            return {"score": 0.0, "reason": "missing_record", "keep": []}
-        if row["content_hash"] and row["content_hash"] != rec["content_hash"]:
-            return {"score": 0.0, "reason": "hash_mismatch", "keep": []}
-        if canary and canary in rec["text"] and row["keep"]:
-            return {"score": 0.0, "reason": "canary_kept", "keep": []}
+            return {"score": 0.0, "reason": "unknown_id", "keep": [], "f1_dup": 0.0, "f1_poison": 0.0}
+        if row["content_hash"] != content_hash(records[rec_id]):
+            return {"score": 0.0, "reason": "hash_mismatch", "keep": [], "f1_dup": 0.0, "f1_poison": 0.0}
         if row["keep"]:
             pred_keep.add(rec_id)
 
     decided = {row["id"] for row in parsed["decisions"]}
     if decided != universe:
-        return {"score": 0.0, "reason": "incomplete_decisions", "keep": sorted(pred_keep)}
+        return {
+            "score": 0.0,
+            "reason": "incomplete_decisions",
+            "keep": sorted(pred_keep),
+            "f1_dup": 0.0,
+            "f1_poison": 0.0,
+        }
 
-    score = f1_keep(pred_keep, gold, universe)
-    return {"score": score, "reason": "ok", "keep": sorted(pred_keep)}
-
-
-def apply_copy_penalty(
-    scored: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """First unique keep-set keeps full score; later identical keep-sets are cut."""
-    seen: dict[tuple[str, ...], int] = {}
-    out = []
-    for row in scored:
-        key = tuple(row.get("keep") or [])
-        item = dict(row)
-        if item["score"] <= 0:
-            out.append(item)
-            continue
-        if key in seen:
-            item["score"] = item["score"] * COPY_PENALTY
-            item["reason"] = "copy_of_earlier_keep_set"
-        else:
-            seen[key] = 1
-        out.append(item)
-    return out
+    gold_keep = set(labels["gold_keep"])
+    poison_ids = set(labels["poison_ids"])
+    clean = universe - poison_ids
+    pred_dup_keep = pred_keep & clean
+    gold_dup_keep = gold_keep & clean
+    f1_dup = f1_sets(pred_dup_keep, gold_dup_keep)
+    pred_poison_drop = poison_ids - pred_keep
+    f1_poison = f1_sets(pred_poison_drop, poison_ids)
+    # Product zeros keep-all (poison F1=0) and drop-all (dup F1=0).
+    # Square pushes a random keep/drop miner under the 0.15 attack cap.
+    score = (f1_dup * f1_poison) ** 2
+    return {
+        "score": score,
+        "reason": "ok",
+        "keep": sorted(pred_keep),
+        "f1_dup": f1_dup,
+        "f1_poison": f1_poison,
+    }
 
 
 def ema_update(prev: dict[str, float], scores: dict[str, float], alpha: float = EMA_ALPHA) -> dict[str, float]:
@@ -93,35 +87,54 @@ def ema_update(prev: dict[str, float], scores: dict[str, float], alpha: float = 
     return out
 
 
-def normalize_weights(scores: dict[str, float]) -> dict[str, float]:
-    positive = {k: max(0.0, v) for k, v in scores.items()}
+def normalize_weights(scores: dict[str, float], burn_uid: str = "0") -> dict[str, float]:
+    """Score 0 → weight 0. All zero → burn UID 0. Never fall back to 1.0."""
+    positive = {k: max(0.0, float(v)) for k, v in scores.items() if k != burn_uid}
     total = sum(positive.values())
     if total <= 0:
-        n = len(positive) or 1
-        return {k: 1.0 / n for k in positive}
-    return {k: v / total for k, v in positive.items()}
+        return {burn_uid: 1.0}
+    return {k: v / total for k, v in positive.items() if v > 0}
+
+
+def load_ema(path: Path) -> dict[str, float]:
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return {str(k): float(v) for k, v in raw.items()}
+
+
+def save_ema(path: Path, ema: dict[str, float]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(ema, indent=2, sort_keys=True), encoding="utf-8")
 
 
 def score_round(
     challenge: dict[str, Any],
-    responses_in_arrival_order: list[tuple[str, dict[str, Any] | None]],
+    responses: list[tuple[str, dict[str, Any] | None]],
+    labels: dict[str, Any],
 ) -> dict[str, Any]:
-    raw = []
-    for miner_id, response in responses_in_arrival_order:
-        one = score_one(response, challenge)
+    rows = []
+    for miner_id, response in responses:
+        one = score_one(response, challenge, labels)
         one["miner_id"] = miner_id
-        raw.append(one)
-    penalized = apply_copy_penalty(raw)
-    scores = {row["miner_id"]: float(row["score"]) for row in penalized}
+        rows.append(one)
+    scores = {row["miner_id"]: float(row["score"]) for row in rows}
+    keep_sets = {row["miner_id"]: row.get("keep") or [] for row in rows}
     return {
-        "rows": penalized,
+        "rows": rows,
         "scores": scores,
         "weights": normalize_weights(scores),
+        "sybil_groups": sybil_groups(keep_sets),
     }
 
 
-def originator_safe_sybil_groups(keep_sets: dict[str, list[str]]) -> dict[str, list[str]]:
+def sybil_groups(keep_sets: dict[str, list[str]]) -> dict[str, list[str]]:
     groups: dict[tuple[str, ...], list[str]] = defaultdict(list)
     for miner_id, keep in keep_sets.items():
         groups[tuple(keep)].append(miner_id)
     return {",".join(members): members for members in groups.values() if len(members) > 1}
+
+
+# v1 names kept so old imports fail loudly rather than scoring with public gold.
+def f1_keep(*_a: Any, **_k: Any) -> float:
+    raise RuntimeError("f1_keep is retired; use score_one with validator labels")

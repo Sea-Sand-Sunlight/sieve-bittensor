@@ -21,6 +21,6 @@ Wallet creation is an owner step. This repo never stores a mnemonic.
 
 If `btcli` asks `wallet-hotkey [default]:`, press Enter. Password comes after that.
 
-Stop gate: 10/01/2027 without test TAO → do not submit a Track 1 entry without NetUID.
+Track 1 submission requires the live testnet NetUID. Localnet id 2 is not that id.
 
 Stop the chain: `docker stop local_chain`.

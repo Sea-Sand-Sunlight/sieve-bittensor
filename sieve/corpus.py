@@ -1,4 +1,4 @@
-"""Public-domain style fixture corpus. No private data, no live scrape."""
+"""Fixture corpus kept for unit tests only. Live rounds do not load this file."""
 
 from __future__ import annotations
 
