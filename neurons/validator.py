@@ -7,23 +7,67 @@ import argparse
 import asyncio
 import json
 import os
-import socket
+import re
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from sieve.chain import (
+    DEFAULT_MIN_VALIDATOR_STAKE,
+    MetagraphView,
+    MissingMetagraphColumn,
+    can_validate,
+    code_commit,
+    is_rate_limited,
+    is_validator,
+    rate_limit_backoff,
+    read_metagraph,
+    select_miners,
+)
 from sieve.http_validator import run_round
 from sieve.incentive import ema_update, load_ema, normalize_weights, save_ema
 
-LOG = ROOT / "out" / "testnet_validator.log"
-EMA_PATH = ROOT / "out" / "ema_state.json"
-SECRET_PATH = ROOT / "out" / "validator.secret"
+STATE_ROOT = ROOT / "out" / "validators"
+LOG = STATE_ROOT / "validator.log"
 WEIGHTS_RATE_LIMIT = 100
+RATE_LIMIT_BACKOFF = 10
+BURN_UID = "0"
+# Two miner metagraph refreshes (60 s each) before a freshly bootstrapped validator queries.
+BOOTSTRAP_SETTLE_S = 120.0
+
+
+@dataclass(frozen=True)
+class StatePaths:
+    secret: Path
+    ema: Path
+    log: Path
+
+
+def state_paths(
+    hotkey: str,
+    *,
+    root: Path = STATE_ROOT,
+    secret_path: str = "",
+    ema_path: str = "",
+    log_path: str = "",
+) -> StatePaths:
+    """Per-hotkey defaults for the secret, EMA state, and log."""
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", hotkey)
+    if not safe:
+        raise ValueError("hotkey required for validator state paths")
+    base = Path(root) / safe
+    return StatePaths(
+        secret=Path(secret_path) if secret_path else base / "validator.secret",
+        ema=Path(ema_path) if ema_path else base / "ema_state.json",
+        log=Path(log_path) if log_path else base / "validator.log",
+    )
 
 
 def log(msg: str) -> None:
@@ -34,88 +78,174 @@ def log(msg: str) -> None:
         fh.write(line + "\n")
 
 
-def load_secret() -> bytes:
-    SECRET_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if SECRET_PATH.exists():
-        return SECRET_PATH.read_bytes().strip()
+def load_secret(path: Path) -> bytes:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        data = path.read_bytes()
+        if not data:
+            raise RuntimeError(f"empty validator secret at {path}")
+        return data
     secret = os.urandom(32)
-    SECRET_PATH.write_bytes(secret)
-    SECRET_PATH.chmod(0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(secret)
     return secret
 
 
-def axon_url(raw: dict) -> str | None:
-    axon = raw.get("axon_info") or raw.get("axon") or {}
-    ip = axon.get("ip")
-    port = int(axon.get("port") or 0)
-    if not ip or not port:
-        return None
-    if isinstance(ip, int):
-        ip = socket.inet_ntoa(int(ip).to_bytes(4, "big"))
-    if ip in {"0.0.0.0", "0"}:
-        return None
-    return f"http://{ip}:{port}"
+def chain_weights(ema: dict[str, float]) -> dict[str, float]:
+    """Normalized EMA weights; an all-zero EMA burns to UID 0."""
+    if sum(max(0.0, float(v)) for k, v in ema.items() if k != BURN_UID) <= 0:
+        return {BURN_UID: 1.0}
+    return normalize_weights(ema, burn_uid=BURN_UID)
 
 
-async def discover_miners(netuid: int, self_hotkey: str) -> tuple[list[dict[str, str]], int, str]:
+@dataclass
+class WeightClock:
+    last_set: int = 0
+    rate_limit: int = WEIGHTS_RATE_LIMIT
+    retry_at: int = 0
+
+    def sync(self, view: MetagraphView, self_hotkey: str) -> None:
+        me = view.by_hotkey(self_hotkey)
+        if me is not None:
+            self.last_set = max(self.last_set, me.last_update)
+
+    def ready(self, block: int) -> bool:
+        if block < self.retry_at:
+            return False
+        return not self.last_set or block - self.last_set >= self.rate_limit
+
+    def succeeded(self, block: int) -> None:
+        self.last_set = max(self.last_set, block)
+        self.retry_at = 0
+
+    def failed(self, block: int, err: Any) -> bool:
+        if not is_rate_limited(err):
+            return False
+        self.retry_at = block + rate_limit_backoff(err, RATE_LIMIT_BACKOFF)
+        return True
+
+
+def extract_block_hash(info: Any) -> str | None:
+    value = info.get("hash") if isinstance(info, dict) else getattr(info, "hash", None)
+    if not value:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+async def read_round_state(client: Any, netuid: int) -> tuple[MetagraphView, int, str | None, int]:
+    block = int(await client.block())
+    try:
+        block_hash = extract_block_hash(await client.read("block_info", block=block))
+    except Exception as exc:
+        log(f"block_hash read error block={block} {type(exc).__name__}: {exc}")
+        block_hash = None
+    view = await read_metagraph(client, netuid)
+    try:
+        rate_limit = int(await client.read("weights_rate_limit", netuid=netuid)) or WEIGHTS_RATE_LIMIT
+    except Exception:
+        rate_limit = WEIGHTS_RATE_LIMIT
+    return view, block, block_hash, rate_limit
+
+
+async def discover(netuid: int) -> tuple[MetagraphView, int, str | None, int]:
     import bittensor as bt
 
     os.environ.setdefault("SSL_CERT_FILE", "/etc/ssl/cert.pem")
-    miners: list[dict[str, str]] = []
     async with bt.Subtensor("test") as client:
-        block = int(await client.block())
-        block_hash = str(block)
-        try:
-            info = await client.read("block_info", block=block)
-            block_hash = str(getattr(info, "hash", None) or (info.get("hash") if isinstance(info, dict) else None) or block)
-        except Exception:
-            block_hash = str(block)
-        neurons = await client.read("neurons", netuid=netuid)
-        owner_hotkey = next((n.hotkey for n in neurons if int(n.uid) == 0), "")
-        for n in neurons:
-            uid = int(n.uid)
-            if uid == 0 or n.hotkey == self_hotkey or n.hotkey == owner_hotkey:
-                continue
-            url = axon_url(n.raw if isinstance(n.raw, dict) else {})
-            if not url:
-                continue
-            # UID 1 advertises :8092, but that port is not an HTTP miner.
-            if url.endswith(":8092"):
-                continue
-            miners.append({"uid": str(uid), "hotkey": str(n.hotkey), "url": url})
-        return miners, block, str(block_hash)
+        return await read_round_state(client, netuid)
 
 
 async def maybe_set_weights(
     netuid: int,
     weights: dict[str, float],
     *,
-    wallet_name: str,
-    hotkey_name: str,
-    last_set_block: int,
+    keypair: Any,
+    clock: WeightClock,
     block: int,
-) -> int:
+) -> bool:
+    if not clock.ready(block):
+        log(f"set_weights skip rate_limit block={block} last={clock.last_set} retry_at={clock.retry_at}")
+        return False
     import bittensor as bt
     from bittensor.intents import SetWeights
-    from bittensor.wallet import Wallet
 
-    if last_set_block and block - last_set_block < WEIGHTS_RATE_LIMIT:
-        log(f"set_weights skip rate_limit block={block} last={last_set_block}")
-        return last_set_block
     os.environ.setdefault("SSL_CERT_FILE", "/etc/ssl/cert.pem")
     uids = [int(u) for u in weights]
     vals = [float(weights[u]) for u in weights]
-    wallet = Wallet(name=wallet_name, hotkey=hotkey_name)
-    async with bt.Subtensor("test") as client:
-        intent = SetWeights(netuid=netuid, uids=uids, weights=vals)
-        result = await client.execute(intent, wallet.hotkey)
-        log(
-            f"set_weights signer={wallet.hotkey.ss58_address} success={result.success} "
-            f"id={result.extrinsic_id} err={result.error} msg={result.message} weights={weights}"
-        )
-        if result.success:
-            return block
-    return last_set_block
+    try:
+        async with bt.Subtensor("test") as client:
+            result = await client.execute(SetWeights(netuid=netuid, uids=uids, weights=vals), keypair)
+    except Exception as exc:
+        if clock.failed(block, exc):
+            log(f"set_weights rate_limited backoff retry_at={clock.retry_at}: {exc}")
+        else:
+            log(f"set_weights error {type(exc).__name__}: {exc}")
+        return False
+    log(
+        f"set_weights signer={keypair.ss58_address} success={result.success} "
+        f"id={result.extrinsic_id} err={result.error} msg={result.message} weights={weights}"
+    )
+    if result.success:
+        clock.succeeded(block)
+        return True
+    if clock.failed(block, result.error or result.message):
+        log(f"set_weights rate_limited backoff retry_at={clock.retry_at}")
+    return False
+
+
+@dataclass
+class BootstrapGate:
+    """Self-check at the start of each round. Returns True only when querying miners is allowed."""
+
+    settle_s: float = BOOTSTRAP_SETTLE_S
+    now: Any = time.monotonic
+    pending: bool = False
+    burned_for: int | None = None
+    query_at: float | None = None
+
+    def allow(
+        self,
+        view: MetagraphView,
+        *,
+        keypair: Any,
+        min_stake: float,
+        clock: WeightClock,
+        block: int,
+        netuid: int,
+    ) -> bool:
+        me = view.by_hotkey(keypair.ss58_address)
+        if me is None:
+            log(f"self_check skip: hotkey not registered block={block}")
+            return False
+        if is_validator(me, min_stake):
+            if not self.pending:
+                return True
+            if self.query_at is None:
+                self.query_at = self.now() + self.settle_s
+            left = self.query_at - self.now()
+            if left > 0:
+                log(f"bootstrap_settle wait={left:.0f}s block={block}")
+                return False
+            self.pending, self.query_at = False, None
+            return True
+        if not can_validate(me, min_stake):
+            log(f"self_check skip: permit={me.permit} stake={me.stake:.2f} min_stake={min_stake} block={block}")
+            return False
+        self.pending, self.query_at = True, None
+        if self.burned_for == me.block_at_registration:
+            log(f"bootstrap_burn pending block={block} last_update={me.last_update}")
+            return False
+        if not clock.ready(block):
+            log(f"bootstrap_burn wait rate_limit block={block} last={clock.last_set} retry_at={clock.retry_at}")
+            return False
+        log(f"bootstrap_burn uid={me.uid} block={block} weights={{'{BURN_UID}': 1.0}}")
+        ok = asyncio.run(maybe_set_weights(netuid, {BURN_UID: 1.0}, keypair=keypair, clock=clock, block=block))
+        if ok:
+            self.burned_for = me.block_at_registration
+        return False
 
 
 def local_miners(urls: list[str]) -> list[dict[str, str]]:
@@ -128,7 +258,7 @@ def local_miners(urls: list[str]) -> list[dict[str, str]]:
     return out
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--miner", action="append", dest="miners", default=[])
     parser.add_argument("--network", default="local")
@@ -137,14 +267,20 @@ def main() -> None:
     parser.add_argument("--interval", type=float, default=30.0)
     parser.add_argument("--wallet", default="sieve-validator")
     parser.add_argument("--hotkey", default="default")
-    parser.add_argument("--ema-path", default="")
-    parser.add_argument("--log-path", default="")
-    args = parser.parse_args()
-    global LOG, EMA_PATH
-    if args.log_path:
-        LOG = Path(args.log_path)
-    if args.ema_path:
-        EMA_PATH = Path(args.ema_path)
+    parser.add_argument("--secret-path", default="", help="override the per-hotkey secret file")
+    parser.add_argument("--ema-path", default="", help="override the per-hotkey EMA file")
+    parser.add_argument("--log-path", default="", help="override the per-hotkey log file")
+    parser.add_argument(
+        "--min-validator-stake",
+        type=float,
+        default=DEFAULT_MIN_VALIDATOR_STAKE,
+        help="minimum total stake (whole units) for a permitted hotkey to count as a validator",
+    )
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
     if args.network not in {"local", "offline", "test"}:
         print("unknown network", file=sys.stderr)
         sys.exit(2)
@@ -152,42 +288,86 @@ def main() -> None:
         print("testnet mode needs --netuid", file=sys.stderr)
         sys.exit(2)
 
-    secret = load_secret() if args.network == "test" else b"sieve-local-secret"
-    ema = load_ema(EMA_PATH) if args.network == "test" else {}
-    last_set = 0
-    round_n = 0
-    keypair = None
-    self_hotkey = ""
-    if args.network == "test":
+    on_chain = args.network == "test"
+    if on_chain:
         from bittensor.wallet import Wallet
 
-        wallet = Wallet(name=args.wallet, hotkey=args.hotkey)
-        keypair = wallet.hotkey
-        self_hotkey = wallet.hotkey.ss58_address
+        keypair = Wallet(name=args.wallet, hotkey=args.hotkey).hotkey
     else:
         from sieve.auth import make_test_keypair
 
         keypair = make_test_keypair()
-        self_hotkey = keypair.ss58_address
+    self_hotkey = keypair.ss58_address
 
+    global LOG
+    paths = state_paths(self_hotkey, secret_path=args.secret_path, ema_path=args.ema_path, log_path=args.log_path)
+    LOG = paths.log
+    startup = (
+        f"validator start commit={code_commit()} network={args.network} netuid={args.netuid} "
+        f"hotkey={self_hotkey} min_validator_stake={args.min_validator_stake}"
+    )
+    if on_chain:
+        log(f"{startup} secret={paths.secret} ema={paths.ema}")
+        secret = load_secret(paths.secret)
+        ema = load_ema(paths.ema)
+    else:
+        print(startup, flush=True)
+        secret = b"sieve-local-secret"
+        ema = {}
+
+    clock = WeightClock()
+    bootstrap = BootstrapGate()
+    round_n = 0
     while True:
         round_n += 1
         block = 0
         block_hash = f"{args.network}-{round_n}"
-        if args.network == "test":
-            miners, block, block_hash = asyncio.run(discover_miners(args.netuid, self_hotkey))
-            if args.miners:
+        if on_chain:
+            try:
+                view, block, found_hash, clock.rate_limit = asyncio.run(discover(args.netuid))
+            except MissingMetagraphColumn as exc:
+                log(f"round skip: fail closed {exc}")
+                if not args.loop:
+                    return
+                time.sleep(args.interval)
+                continue
+            except Exception as exc:
+                log(f"round skip: metagraph read error {type(exc).__name__}: {exc}")
+                if not args.loop:
+                    return
+                time.sleep(args.interval)
+                continue
+            clock.sync(view, self_hotkey)
+            if not bootstrap.allow(
+                view,
+                keypair=keypair,
+                min_stake=args.min_validator_stake,
+                clock=clock,
+                block=block,
+                netuid=args.netuid,
+            ):
+                if not args.loop:
+                    return
+                time.sleep(args.interval)
+                continue
+            if found_hash is None:
+                log(f"round skip: block hash unavailable block={block}")
+                if not args.loop:
+                    return
+                time.sleep(args.interval)
+                continue
+            block_hash = found_hash
+            miners = select_miners(view, self_hotkey, args.min_validator_stake)
+            if args.miners and not miners:
                 # Optional override URLs keep the same UIDs if discovery is empty.
-                if not miners:
-                    miners = local_miners(args.miners)
+                miners = local_miners(args.miners)
         else:
             if not args.miners:
                 print("local mode needs --miner", file=sys.stderr)
                 sys.exit(2)
             miners = local_miners(args.miners)
-        if not miners:
-            payload = {"scores": {}, "weights": {"0": 1.0}, "note": "no_miners"}
-        else:
+
+        if miners:
             result = run_round(
                 miners,
                 secret=secret,
@@ -195,34 +375,19 @@ def main() -> None:
                 round_id=f"{args.network}-{round_n}",
                 block_hash=block_hash,
             )
+            scores = result["scores"]
             reasons = {row["miner_id"]: row["reason"] for row in result["rows"]}
-            ema = ema_update(ema, result["scores"])
-            weights = normalize_weights(ema)
-            payload = {"scores": result["scores"], "reasons": reasons, "ema": ema, "weights": weights}
-            if args.network == "test":
-                save_ema(EMA_PATH, ema)
-        if args.network == "test":
+        else:
+            scores, reasons = {}, {}
+        ema = ema_update(ema, scores)
+        weights = chain_weights(ema)
+        payload = {"block": block, "scores": scores, "reasons": reasons, "ema": ema, "weights": weights}
+        if not miners:
+            payload["note"] = "no_miners"
+        if on_chain:
+            save_ema(paths.ema, ema)
             log(json.dumps(payload, sort_keys=True))
-            scores_now = payload.get("scores") or {}
-            ema_now = payload.get("ema") or {}
-            if scores_now and all(float(v) <= 0 for v in scores_now.values()) and all(
-                float(v) <= 0 for v in ema_now.values()
-            ):
-                log("set_weights skip: all scores 0 and empty EMA; not burning on a missed round")
-            else:
-                try:
-                    last_set = asyncio.run(
-                        maybe_set_weights(
-                            args.netuid,
-                            payload["weights"],
-                            wallet_name=args.wallet,
-                            hotkey_name=args.hotkey,
-                            last_set_block=last_set,
-                            block=block,
-                        )
-                    )
-                except Exception as exc:
-                    log(f"set_weights error {type(exc).__name__}: {exc}")
+            asyncio.run(maybe_set_weights(args.netuid, weights, keypair=keypair, clock=clock, block=block))
         else:
             print(json.dumps(payload, indent=2))
         if not args.loop:

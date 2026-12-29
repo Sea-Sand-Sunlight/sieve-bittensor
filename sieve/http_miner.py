@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from sieve.auth import AuthGate
 from sieve.miner_logic import (
+    copy_decide,
     honest_b_decide,
     honest_decide,
     lazy_decide,
@@ -91,12 +92,11 @@ class MinerHandler(BaseHTTPRequestHandler):
             return
         if self.strategy == "copier":
             with self.copier_lock:
-                response = replay_decide(challenge, self.last_response)
-                if parse_response(response, challenge["round_id"]) is None:
-                    # First round has nothing to replay; emit a well-formed keep-all
-                    # so the next round can replay stale ids and score 0.
-                    response = lazy_decide(challenge)
-                MinerHandler.last_response = response
+                if MinerHandler.last_response is None:
+                    MinerHandler.last_response = honest_decide(challenge)
+                    response = copy_decide(MinerHandler.last_response)
+                else:
+                    response = replay_decide(challenge, MinerHandler.last_response)
         else:
             decide = STRATEGIES.get(self.strategy, honest_decide)
             response = decide(challenge)

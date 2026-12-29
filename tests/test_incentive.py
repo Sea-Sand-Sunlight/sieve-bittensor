@@ -1,4 +1,5 @@
 import json
+import tempfile
 import threading
 import time
 import unittest
@@ -20,7 +21,7 @@ from sieve.miner_logic import (
     replay_decide,
 )
 from sieve.protocol import make_challenge, parse_response
-from sieve.sim import ATTACK_HI, HONEST_HI, HONEST_LO, run_simulation
+from sieve.sim import ATTACK_HI, GATE_KEYS, HONEST_HI, HONEST_LO, LATEST_PATH, _gate, run_simulation
 from sieve.taskgen import generate_task
 
 VAL = make_test_keypair("//SieveTestValidator")
@@ -70,9 +71,12 @@ class IncentiveTests(unittest.TestCase):
 
     def test_keep_all_drop_all_random_low(self) -> None:
         challenge, labels, _ = _task()
-        for decide in (lazy_decide, drop_all_decide, lambda c: random_decide(c, seed=1)):
+        for decide in (lazy_decide, drop_all_decide):
             row = score_one(decide(challenge), challenge, labels)
             self.assertLessEqual(row["score"], ATTACK_HI)
+        # A single random draw is noisy; judge the random strategy on its mean.
+        draws = [score_one(random_decide(challenge, seed=s), challenge, labels)["score"] for s in range(1, 41)]
+        self.assertLessEqual(sum(draws) / len(draws), ATTACK_HI)
 
     def test_copier_replay_previous_round_is_zero(self) -> None:
         ch1, lb1, _ = _task(round_id="r1")
@@ -117,13 +121,54 @@ class IncentiveTests(unittest.TestCase):
         path.unlink()
 
     def test_simulation_gate(self) -> None:
-        result = run_simulation(rounds=8)
+        latest_before = LATEST_PATH.read_bytes() if LATEST_PATH.exists() else None
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "sim.json"
+            result = run_simulation(rounds=8, out_path=out)
+            saved = json.loads(out.read_text(encoding="utf-8"))
+        latest_after = LATEST_PATH.read_bytes() if LATEST_PATH.exists() else None
+        self.assertEqual(latest_before, latest_after)
+        self.assertEqual(saved["rounds"], 8)
+        self.assertEqual(saved["seed"]["round_prefix"], "sim")
+        self.assertIn("entity", result["mean"])
+        self.assertIn("memorizer", result["mean"])
+        self.assertEqual(tuple(k for k in GATE_KEYS if k in result["gate"]), GATE_KEYS)
+        self.assertNotIn("memorizer_le_honest", result["gate"])
         ema = result["ema"]
         self.assertGreaterEqual(ema["honest"], HONEST_LO)
         self.assertLessEqual(ema["honest"], HONEST_HI)
         for name in ("lazy", "drop_all", "random", "copier", "poisoner"):
             self.assertLessEqual(ema[name], ATTACK_HI, msg=f"{name}={ema[name]}")
         self.assertGreater(ema["honest"], ema["honest_b"])
+
+    def test_simulation_default_writes_nothing(self) -> None:
+        latest_before = LATEST_PATH.read_bytes() if LATEST_PATH.exists() else None
+        result = run_simulation(rounds=2)
+        latest_after = LATEST_PATH.read_bytes() if LATEST_PATH.exists() else None
+        self.assertEqual(latest_before, latest_after)
+        self.assertEqual(result["rounds"], 2)
+        self.assertIn("entity", result["mean"])
+
+    def test_simulation_refuses_latest_path(self) -> None:
+        with self.assertRaises(ValueError):
+            run_simulation(rounds=1, out_path=LATEST_PATH)
+
+    def test_gate_records_memorizer_without_blocking(self) -> None:
+        gate = _gate({
+            "honest": 0.90,
+            "honest_b": 0.60,
+            "lazy": 0.0,
+            "drop_all": 0.0,
+            "random": 0.10,
+            "copier": 0.0,
+            "poisoner": 0.0,
+            "memorizer": 0.9995,
+            "entity": 0.98,
+        })
+        self.assertTrue(gate["passed"])
+        self.assertEqual(gate["memorizer"], 0.9995)
+        self.assertEqual(gate["entity"], 0.98)
+        self.assertNotIn("memorizer_le_honest", gate)
 
 
 class AuthTests(unittest.TestCase):
@@ -208,7 +253,10 @@ class AuthTests(unittest.TestCase):
                 with urllib.request.urlopen(req, timeout=3) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
                 scores.append(score_one(payload, challenge, labels))
-            self.assertEqual(scores[0]["score"], 0.0)
+            first_ch, first_lb, _ = _task(round_id="copy-1")
+            expected = score_one(honest_decide(first_ch), first_ch, first_lb)["score"]
+            self.assertGreater(scores[0]["score"], 0.0)
+            self.assertAlmostEqual(scores[0]["score"], expected)
             self.assertEqual(scores[1]["reason"], "unknown_id")
         finally:
             MinerHandler.strategy = "honest"

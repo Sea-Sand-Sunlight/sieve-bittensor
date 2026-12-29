@@ -65,12 +65,14 @@ def parse_response(payload: Any, round_id: str) -> dict[str, Any] | None:
     if not isinstance(decisions, list) or not decisions:
         return None
     cleaned = []
+    seen: set[str] = set()
     for row in decisions:
         if not isinstance(row, dict):
             return None
         rec_id = row.get("id")
-        if not isinstance(rec_id, str):
+        if not isinstance(rec_id, str) or rec_id in seen:
             return None
+        seen.add(rec_id)
         keep = row.get("keep")
         if not isinstance(keep, bool):
             return None

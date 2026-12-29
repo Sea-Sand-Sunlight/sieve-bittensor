@@ -12,17 +12,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 
 python3 -m unittest discover -s tests -v
-python3 -m sieve.sim
+python3 -m sieve.sim --gate
 python3 scripts/local_http_demo.py
 ```
 
-Local simulation (8 rounds, measured 28/12/2026): honest EMA ≈ 0.825; honest exact-hash ≈ 0.674; random ≈ 0.095; lazy, drop-all, copier, and poisoner 0. These are local numbers, not a testnet score.
+Local simulation (500 rounds, measured 29/12/2026): honest-a 0.9152; honest-b 0.6170; entity 0.9267; memorizer v2 0.9995; random 0.0989; keep-all, drop-all, and poisoner 0. These are local numbers, not a testnet score. Gate print: `XANH` or `ĐỎ` per condition. Archive: `out/sim/<hash>_<UTC>/`.
 
 Live testnet (28/12/2026, epochs 36–38): two validators scored five miners. Honest ranked above honest-b in both UID 1 weights and on-chain incentive, while lazy, copier, and poisoner received 0. Details: `docs/TESTNET.md`.
 
 Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: `docs/LOCALNET.md`. Incentive: `docs/INCENTIVE.md`. Pitch: `docs/PITCH.md`. Demo shot list: `docs/DEMO.md`. Testnet: `docs/TESTNET.md`.
 
-HTTP miner / validator (local, no chain). Miners require `btauth/1` from a permitted validator hotkey:
+A hotkey is a validator when it has a validator permit, at least 100 total stake (`--min-validator-stake`), and `last_update > block_at_registration`, meaning it has set weights since registering. Miners and validators share this one rule. A new validator first burns its weight to UID 0 once and waits 120 seconds before querying miners. The standard Bittensor template instead drops any miner with a permit and more than `vpermit_tao_limit` (4096) stake, which would exclude staked miners.
+
+HTTP miner / validator (local, no chain). Miners require `btauth/1` from a validator hotkey:
 
 ```bash
 python3 neurons/miner.py --port 8091 --strategy honest

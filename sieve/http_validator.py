@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import urllib.error
 import urllib.request
 from typing import Any
 
@@ -42,7 +41,8 @@ def query_miner(
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError):
+    except Exception:
+        # Any transport or decoding failure (reset, truncated body, timeout, bad JSON) scores 0.
         return None
     return payload if isinstance(payload, dict) else None
 
