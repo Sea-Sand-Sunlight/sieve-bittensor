@@ -31,13 +31,15 @@ Miners do not set weights. `active` only tracks recent weight updates or registr
 
 ## Measured result
 
-Three consecutive epochs on 28/12/2026. Weights are the revealed UID 1 row. Incentive is the raw u16 chain value.
+R2c, three consecutive epochs on 29/12/2026 after the taskgen v3 restart. Incentive is the raw u16 chain value. UIDs 4–6 stayed at 0.
 
-| Epoch | Block | UID 1 weight (2 / 3) | Incentive (2 / 3) | UIDs 4–6 |
+| Epoch | Block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
 |---|---|---|---|---|
-| 36 | 8757905 | 0.559 / 0.441 | 37493 / 28041 | 0 |
-| 37 | 8758268 | 0.580 / 0.420 | 37319 / 28215 | 0 |
-| 38 | 8758640 | 0.573 / 0.427 | 37262 / 28272 | 0 |
+| 55 | 8764761 | 0.596 / 0.404 | 0.595 / 0.403 | 36307 / 29227 |
+| 56 | 8765103 | 0.596 / 0.404 | 0.595 / 0.403 | 39037 / 26497 |
+| 57 | 8765466 | 0.589 / 0.411 | 0.590 / 0.410 | 39382 / 26152 |
+
+R2 baseline on 28/12/2026, before taskgen v3, UID 1 weights: epoch 36 block 8757905 0.559 / 0.441 incentive 37493 / 28041; epoch 37 block 8758268 0.580 / 0.420 incentive 37319 / 28215; epoch 38 block 8758640 0.573 / 0.427 incentive 37262 / 28272.
 
 Weights use commit-reveal, so a new weight row appears on chain after the epoch boundary. The incentive shown for an epoch was computed from the weights revealed before that boundary.
 
