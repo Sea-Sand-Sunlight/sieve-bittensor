@@ -12,8 +12,10 @@ python3 scripts/show_testnet.py
 No wallet, password, or mnemonic is required for that read. `taostats.io/subnets/792` shows mainnet and is empty for this subnet. Use the command above or:
 
 ```bash
-btcli subnet metagraph --netuid 792 --network test
+btcli subnet metagraph 792 --network test
 ```
+
+`btcli` 11 rejects `--netuid`. The older form named on the task sheet is `btcli subnet metagraph --netuid 792 --network test`.
 
 ## Neurons
 

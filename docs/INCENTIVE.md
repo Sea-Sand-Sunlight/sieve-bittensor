@@ -4,16 +4,18 @@ Commodity: unique, non-poisoned public records.
 
 ## Round
 
-1. The validator builds a private batch of 64 records for each miner. Seed = HMAC(validator secret, block hash ‖ uid ‖ round id). Record ids are random. The challenge carries only `id` and `text`.
+1. The validator builds a private batch of 64 records for each miner. Counts per class vary inside published ranges; the total is always 64. Seed = HMAC(validator secret, block hash ‖ uid ‖ round id). Record ids are random. The challenge carries only `id` and `text`.
 2. The miner returns a decision for every record: `keep` (JSON boolean), `content_hash`, and `reason`.
-3. The validator checks schema, hashes, completeness, and the 12 second timeout.
+3. The validator checks schema, hashes, completeness, and the 12 second timeout. A repeated id is malformed and scores 0.
 4. Labels stay on the validator. Gold keep = one representative per duplicate cluster, excluding poison and junk.
-5. `F1_dup` is the F1 of the keep-set against gold among non-poison rows. `F1_poison` is the F1 of dropped poison/junk rows against the poison set.
-6. Score = `(F1_dup × F1_poison)²`. Keep-all zeros poison F1. Drop-all zeros dup F1. The square pushes a random miner under 0.15.
-7. Scores enter an EMA (`alpha=0.3`) keyed by UID and stored on disk. Weights are the normalized EMA. A zero score gets weight 0. If every miner is zero, weight goes to UID 0 (burn). There is no fallback weight of 1.0.
-8. Each miner receives a different batch, so copying another miner's keep-set does not transfer. Sybil groups with identical keep-sets are logged, not order-penalised.
+5. `F1_dup` is the F1 of the keep-set against gold among non-poison rows. `F1_poison` is the F1 of dropped poison/junk rows against the poison set. Each decision is scored once. Dropping a clean row lowers `F1_dup` recall.
+6. Score = `(F1_dup × F1_poison)²`. This is an AND gate: the miner must filter duplicates and poison. Keep-all zeros poison F1. Drop-all zeros dup F1. The square pushes a random miner under 0.15.
+7. Scores enter an EMA (`alpha=0.3`) keyed by UID and stored on disk. Weights are the normalized EMA. A zero score multiplies that UID's EMA by 0.7; the weight is 0 when the EMA is 0. If every miner EMA is zero, weight goes to UID 0 (burn). There is no fallback weight of 1.0.
+8. Each miner receives a different batch, so copying another miner's keep-set does not transfer.
 
 Requests use `btauth/1`: the validator signs the body; the miner checks freshness (30 s), replay, and that the caller is a validator: permit, total stake of at least 100, and `last_update > block_at_registration`. Validators score every other serving neuron that is neither the owner nor a validator. A miner with a permit that commits weights becomes a validator for the rest of that registration. A new validator burns to UID 0 once, then waits 120 s before its first query. A 403 or any transport error scores 0. If either block column is missing, the validator skips the round and the miner keeps its previous validator set.
+
+Parameters: batch 64, timeout 12 s, EMA α = 0.3, min validator stake 100, commit-reveal on, `weights_rate_limit` 100 blocks, tempo 360. Testnet hyperparameters are on the live metagraph.
 
 ## Score ladder
 
@@ -22,7 +24,7 @@ Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, measured 29/12/2026. A
 | Miner | Behaviour | Mean |
 |---|---|---|
 | random | keep each row with probability 0.5 | 0.0989 |
-| honest-b | exact hash + regex, misses near-dups | 0.6170 |
+| honest-b | honest-a without MinHash | 0.6170 |
 | over-dropper | honest-a, then drops 20% of kept rows | 0.7339 |
 | honest-a | normalised hash + MinHash + regex | 0.9152 |
 | entity | honest-a plus title-case proper-noun split, no generator constants | 0.9267 |
@@ -40,7 +42,7 @@ Dedup with MinHash is cheap on one machine. The paid work is staying ahead of mi
 
 - Batches are synthetic English sentences written for this subnet, not a live crawl. License: `sieve/taskgen.py`.
 - The task generator is public, and its labels are a deterministic function of record text. A generator-aware solver that reads `sieve/taskgen.py` scores 0.9995 (500 rounds); the constant-free reference miner scores 0.9152; an entity-aware variant without generator constants scores 0.9267. Any public synthetic generator admits such a spec-optimal solver. Trivial and cheating strategies (keep-all, drop-all, random, copier, poisoner) stay at or below 0.0989. Roadmap: rounds drawn from real corpora with hidden labels, model-generated paraphrases, rotating transformation families, a human-audited sample set.
-- HTTP axons currently advertise a LAN address. A judge verifies the subnet with `scripts/show_testnet.py` or `btcli`, not with taostats mainnet.
-- On testnet, two validators and five miners run on one Mac, and all five miners share one coldkey. The owner validator held 90.2% of validator stake at block 8765466, so on-chain incentive mostly follows its weights. Measured epochs are in `docs/TESTNET.md`.
+- HTTP axons currently advertise a LAN address. A judge verifies the subnet with `scripts/show_testnet.py` or `btcli subnet metagraph 792 --network test`, not with taostats mainnet.
+- On testnet, two validators and five miners run on one Mac, and all five miners share one coldkey. The owner validator held 90.2% of validator stake at block 8765466, so on-chain incentive follows its weights. UID 1 runs the same code with its own secret and EMA. Measured epochs are in `docs/TESTNET.md` and `STATUS.md`.
 - A validator with stake can still relay a challenge to another miner. The 100 alpha floor and the loss of the miner role after a weight commit are the only brakes.
 - Mainnet is out of scope for this hackathon.
