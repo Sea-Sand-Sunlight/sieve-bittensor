@@ -31,7 +31,7 @@ Miners do not set weights. `active` only tracks recent weight updates or registr
 
 ## Measured result
 
-R2c, three consecutive epochs on 29/12/2026 after the taskgen v3 restart. Incentive is the raw u16 chain value. UIDs 4–6 stayed at 0.
+R2c, three consecutive epochs on 29/12/2026 after the taskgen v3 restart. Incentive is the raw u16 chain value. UIDs 4–6 stayed at 0. Full metagraph at block 8765583, extrinsic ids, and sample round logs: `STATUS.md`.
 
 | Epoch | Block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
 |---|---|---|---|---|
