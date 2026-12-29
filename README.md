@@ -11,7 +11,7 @@ flowchart LR
   V -->|"score = (F1_dup × F1_poison)²<br/>EMA α=0.3"| W["Weights on testnet 792"]
 ```
 
-**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). The replacement demo video is not published yet.
+**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). Replacement demo video is built locally (`out/sieve_r5_792.mp4`, 3:38) and is not published yet. Shot list: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Measured scores
 
@@ -95,6 +95,7 @@ The older form `btcli subnet metagraph --netuid 792 --network test` is rejected 
 - `sieve/auth.py` — `btauth/1` sign and verify
 - `neurons/miner.py`, `neurons/validator.py` — local and testnet processes
 - `scripts/show_testnet.py` — public read of NetUID 792
+- `scripts/build_video_r5.py` — replacement demo video (slides, VHS, TTS, SRT)
 - `STATUS.md`, `evidence/` — metagraph snapshot and sample round logs
 - `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/TESTNET.md`
 
