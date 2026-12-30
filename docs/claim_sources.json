@@ -81,6 +81,7 @@
     }
   ],
   "dates": {
-    "2026-12-26": "Subnet registration date; see docs/TESTNET.md and the NetworkRegisteredAt block from scripts/show_testnet.py"
+    "2026-12-26": "Subnet registration date; see docs/TESTNET.md and the NetworkRegisteredAt block from scripts/show_testnet.py",
+    "2026-12-30": "Measurement date of docs/limit_measures.json"
   }
 }

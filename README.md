@@ -1,5 +1,7 @@
 # Sieve · data-curation subnet · NetUID 792
 
+[![ci](https://github.com/Sea-Sand-Sunlight/sieve-bittensor/actions/workflows/ci.yml/badge.svg)](https://github.com/Sea-Sand-Sunlight/sieve-bittensor/actions/workflows/ci.yml)
+
 Sieve pays miners to keep one copy of each unique public record and to drop near-duplicates, junk, and poisoned rows.
 
 Public training dumps repeat pages and can carry poisoned text. FineWeb, Dolma, and RedPajama all run dedicated dedup and quality filters before training ([Penedo et al., 2024](https://arxiv.org/abs/2406.17557); [Soldaini et al., 2024](https://arxiv.org/abs/2402.00159); [Weber et al., 2024](https://arxiv.org/abs/2411.12372)). Web-scale sets can also be poisoned after crawl ([Carlini et al., 2024](https://arxiv.org/abs/2302.10149)). Sieve turns that cleaning step into a Bittensor commodity: the validator builds a fresh labelled batch per miner, scores keep/drop answers, and sets weights.

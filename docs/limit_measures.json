@@ -1,0 +1,20 @@
+{
+  "date_utc": "2026-12-30",
+  "seed": "sieve-limit-v1",
+  "rounds": 500,
+  "half_poison_kept_mean_score": 0.41886408704443884,
+  "half_poison_f1_poison_recall": 0.5090266666666666,
+  "half_poison_f1_poison_precision": 1.0,
+  "weight_share_from_sim_means": {
+    "1": 0.40268152325634965,
+    "2": 0.574159588730473,
+    "5": 0.7712059957804853,
+    "random_vs_honest": 0.09755351502713738
+  },
+  "sim_means_used": {
+    "honest_a": 0.9152256611939698,
+    "honest_b": 0.616998264279467,
+    "random": 0.09893493052409918
+  },
+  "note": "half_poison keeps the first half of sorted poison ids after an honest-a answer. Shares use recorded 500-round sim means and proportional EMA weights. Not a gate."
+}

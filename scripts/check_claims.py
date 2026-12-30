@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every number in the public docs has a source. Exit 0 or 2.
 
-Sources: docs/snapshot_*.json, docs/sim_summary.json, and docs/claim_sources.json.
+Sources: docs/snapshot_*.json, docs/sim_summary.json, docs/limit_measures.json, and docs/claim_sources.json.
 Epoch table rows and simulation table rows are also checked cell by cell.
 """
 
@@ -25,7 +25,8 @@ def load() -> tuple[dict, dict, dict]:
     if len(snaps) != 1:
         raise SystemExit(f"expected one snapshot, found {len(snaps)}")
     read = lambda p: json.loads(p.read_text())
-    return read(snaps[0]), read(ROOT / "docs" / "sim_summary.json"), read(ROOT / "docs" / "claim_sources.json")
+    return (read(snaps[0]), read(ROOT / "docs" / "sim_summary.json"),
+            read(ROOT / "docs" / "claim_sources.json"), read(ROOT / "docs" / "limit_measures.json"))
 
 
 def walk(x):
@@ -45,8 +46,8 @@ def walk(x):
 
 
 def sources() -> tuple[list[float], list[float], set[str]]:
-    snap, sim, const = load()
-    vals = list(walk(snap)) + list(walk(sim))
+    snap, sim, const, limits = load()
+    vals = list(walk(snap)) + list(walk(sim)) + list(walk(limits))
     mean = sim["mean"]
     vals.append(mean["honest"] / (mean["honest"] + mean["honest_b"]))
     vals += [n["incentive"] / 65535 for n in snap["neurons"]]
@@ -103,7 +104,7 @@ def stray(text: str, src=None, rounded: bool = False) -> list[str]:
 
 
 def check_rows(text: str) -> list[str]:
-    snap, sim, _ = load()
+    snap, sim, _, _ = load()
     epochs = {str(e["epoch"]): e for e in snap["measured"]["epochs"]}
     bad = []
     for line in text.splitlines():
