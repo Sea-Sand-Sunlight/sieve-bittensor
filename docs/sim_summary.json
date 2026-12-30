@@ -1,0 +1,84 @@
+{
+  "seed": {
+    "secret": "sieve-sim-secret-v3",
+    "block_hash": "sim",
+    "round_prefix": "sim"
+  },
+  "rounds": 500,
+  "memorizer_version": 2,
+  "mean": {
+    "honest": 0.9152256611939698,
+    "entity": 0.9266843355775035,
+    "honest_b": 0.616998264279467,
+    "lazy": 0.0,
+    "drop_all": 0.0,
+    "random": 0.09893493052409918,
+    "copier": 0.002,
+    "poisoner": 0.0,
+    "over_dropper": 0.7339293679011769,
+    "memorizer": 0.9995294387975778,
+    "sybil_same_ids": 0.0
+  },
+  "f1_mean": {
+    "honest": {
+      "f1_dup": 0.9562301618679871,
+      "f1_poison": 0.999810984702629
+    },
+    "entity": {
+      "f1_dup": 0.9623033856609978,
+      "f1_poison": 0.999810984702629
+    },
+    "honest_b": {
+      "f1_dup": 0.7849570398451329,
+      "f1_poison": 0.999810984702629
+    },
+    "lazy": {
+      "f1_dup": 0.5959289290837809,
+      "f1_poison": 0.0
+    },
+    "drop_all": {
+      "f1_dup": 0.0,
+      "f1_poison": 1.0
+    },
+    "random": {
+      "f1_dup": 0.4613681576568557,
+      "f1_poison": 0.6610347458266053
+    },
+    "copier": {
+      "f1_dup": 0.002,
+      "f1_poison": 0.002
+    },
+    "poisoner": {
+      "f1_dup": 0.9562301618679871,
+      "f1_poison": 0.0
+    },
+    "over_dropper": {
+      "f1_dup": 0.8557358629830595,
+      "f1_poison": 0.9998473483389926
+    },
+    "memorizer": {
+      "f1_dup": 0.9997573529411765,
+      "f1_poison": 1.0
+    }
+  },
+  "gate": {
+    "honest_in_band": true,
+    "honest_b_below": true,
+    "attacks_le_cap": true,
+    "honest": 0.9152256611939698,
+    "attacks": {
+      "lazy": 0.0,
+      "drop_all": 0.0,
+      "random": 0.09893493052409918,
+      "copier": 0.002,
+      "poisoner": 0.0
+    },
+    "memorizer": 0.9995294387975778,
+    "entity": 0.9266843355775035,
+    "passed": true,
+    "honest_ema": 0.8974857997848007
+  },
+  "note": "Local simulation only. Not a testnet score. taskgen v3, score (f1_dup * f1_poison) ** 2.",
+  "date_utc": "2026-12-29",
+  "reproduce": "python3 -m sieve.sim --gate"
+}

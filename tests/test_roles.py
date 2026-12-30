@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from test_r2b import FakeClient, _graph, _task, miner, validator
+from test_neurons import FakeClient, _graph, _task, miner, validator
 
 from sieve import taskgen
 from sieve.auth import AuthGate, make_test_keypair, sign_headers
@@ -51,7 +51,7 @@ def _chain_8759609():
         "total_stake": [round(r[1] * RAO) for r in rows],
         "last_update": [r[2] for r in rows],
         "block_at_registration": [r[3] for r in rows],
-        "axons": [{"ip": 0xC0A86407 if r[4] else 0, "port": r[4], "ip_type": 4} for r in rows],
+        "axons": [{"ip": 0xCB007107 if r[4] else 0, "port": r[4], "ip_type": 4} for r in rows],  # 203.0.113.7
     }
 
 
@@ -108,9 +108,9 @@ class RoleTests(unittest.TestCase):
 
 class NewValidatorAuthTests(unittest.TestCase):
     def test_new_validator_403_until_commit(self) -> None:
-        owner = make_test_keypair("//R2b2Owner")
-        fresh = make_test_keypair("//R2b2Fresh")
-        worker = make_test_keypair("//R2b2Miner")
+        owner = make_test_keypair("//RoleOwner")
+        fresh = make_test_keypair("//RoleFresh")
+        worker = make_test_keypair("//RoleMiner")
         graph = _graph()
         graph["hotkeys"][:3] = [owner.ss58_address, fresh.ss58_address, worker.ss58_address]
         graph["owner_hotkey"] = owner.ss58_address
@@ -122,7 +122,7 @@ class NewValidatorAuthTests(unittest.TestCase):
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_address[1]}/curate"
-        challenge, _lb, _ = _task("r2b2-auth")
+        challenge, _lb, _ = _task("roles-auth")
         body = json.dumps(challenge).encode("utf-8")
 
         def post() -> int:
@@ -276,7 +276,7 @@ class MemorizerV2Tests(unittest.TestCase):
         self.assertEqual(self.mem.normalize("looked over"), ["checked"])
 
     def test_poison_and_junk_dropped(self) -> None:
-        _ch, _lb, task = _task("r2b2-poison")
+        _ch, _lb, task = _task("roles-poison")
         for rec in task["records"]:
             kind = task["kinds"][rec["id"]]
             if kind.startswith("poison"):

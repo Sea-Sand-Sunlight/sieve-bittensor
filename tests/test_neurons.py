@@ -25,7 +25,7 @@ from sieve.protocol import make_challenge, parse_response
 from sieve.sim import ATTACK_HI, Memorizer, taskgen_constants
 
 ROOT = Path(__file__).resolve().parent.parent
-SECRET = b"sieve-r2b-secret"
+SECRET = b"sieve-neuron-secret"
 
 
 def _load(name: str):
@@ -40,7 +40,7 @@ validator = _load("validator")
 miner = _load("miner")
 
 
-def _task(round_id: str = "r2b"):
+def _task(round_id: str = "round-a"):
     task = taskgen.generate_task(secret=SECRET, block_hash="test", uid=2, round_id=round_id)
     challenge = make_challenge(round_id, task["records"])
     labels = {k: task[k] for k in ("gold_keep", "poison_ids", "cluster_of")}
@@ -48,7 +48,7 @@ def _task(round_id: str = "r2b"):
 
 
 def _graph():
-    ip = 0xC0A80001
+    ip = 0xCB007101  # 203.0.113.1
     rows = [
         ("owner", True, 12000, 0, 900),
         ("val", True, 400, 8092, 950),
@@ -292,7 +292,7 @@ class ChainTests(unittest.TestCase):
         self.assertIn("axon served", msg)
         self.assertEqual(len(client.executed), 1)
         self.assertEqual(client.executed[0].port, 9000)
-        msg = asyncio.run(miner.serve_axon(client, key, 792, "192.168.0.1", 8093))
+        msg = asyncio.run(miner.serve_axon(client, key, 792, "203.0.113.1", 8093))
         self.assertIn("already served", msg)
         self.assertEqual(len(client.executed), 1)
         with self.assertRaises(RuntimeError):

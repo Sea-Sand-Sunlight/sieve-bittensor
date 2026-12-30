@@ -1,6 +1,6 @@
 # Testnet
 
-Live subnet: **NetUID 792** on Bittensor testnet. Owner registered and started the subnet on 26/12/2026. Localnet id `2` is a different chain.
+Live subnet: **NetUID 792** on Bittensor testnet. Owner registered and started the subnet on 2026-12-26 UTC. Localnet id `2` is a different chain.
 
 ## Public read
 
@@ -15,7 +15,7 @@ No wallet, password, or mnemonic is required for that read. `taostats.io/subnets
 btcli subnet metagraph 792 --network test
 ```
 
-`btcli` 11 rejects `--netuid`. The older form named on the task sheet is `btcli subnet metagraph --netuid 792 --network test`.
+`btcli` 11 rejects `--netuid`.
 
 ## Neurons
 
@@ -33,15 +33,13 @@ Miners do not set weights. `active` only tracks recent weight updates or registr
 
 ## Measured result
 
-R2c, three consecutive epochs on 29/12/2026 after the taskgen v3 restart. Incentive is the raw u16 chain value. UIDs 4–6 stayed at 0. Full metagraph at block 8765583, extrinsic ids, and sample round logs: `STATUS.md`.
+Three consecutive epochs on 2026-12-29 UTC after the taskgen v3 restart. Each row is the first sample after that epoch's weights were revealed. Incentive is the raw u16 chain value. UID 4–6 incentive stayed 0 in all three epochs. Their weights were 0 except in epoch 55, where UID 1 gave the copier (UID 5) about 0.002. Full metagraph at block 8765583, 2026-12-29 UTC, extrinsic ids, and sample round logs: `STATUS.md`.
 
-| Epoch | Block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
+| Epoch | Observed block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
 |---|---|---|---|---|
-| 55 | 8764761 | 0.596 / 0.404 | 0.595 / 0.403 | 36307 / 29227 |
-| 56 | 8765103 | 0.596 / 0.404 | 0.595 / 0.403 | 39037 / 26497 |
+| 55 | 8764747 | 0.596 / 0.404 | 0.595 / 0.403 | 36307 / 29227 |
+| 56 | 8765114 | 0.601 / 0.399 | 0.591 / 0.409 | 39037 / 26497 |
 | 57 | 8765466 | 0.589 / 0.411 | 0.590 / 0.410 | 39382 / 26152 |
-
-R2 baseline on 28/12/2026, before taskgen v3, UID 1 weights: epoch 36 block 8757905 0.559 / 0.441 incentive 37493 / 28041; epoch 37 block 8758268 0.580 / 0.420 incentive 37319 / 28215; epoch 38 block 8758640 0.573 / 0.427 incentive 37262 / 28272.
 
 Weights use commit-reveal, so a new weight row appears on chain after the epoch boundary. The incentive shown for an epoch was computed from the weights revealed before that boundary.
 

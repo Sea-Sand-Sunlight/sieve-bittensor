@@ -19,7 +19,7 @@ Parameters: batch 64, timeout 12 s, EMA α = 0.3, min validator stake 100, commi
 
 ## Score ladder
 
-Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, measured 29/12/2026. Archive: `out/sim/c62f037_20261229T035343Z/`. Not a testnet score. Gate: honest-a in [0.60, 0.95]; honest-b below honest-a; keep-all, drop-all, random, copier, poisoner ≤ 0.15. Memorizer v2 and entity are recorded and do not gate.
+Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, measured 2026-12-29 UTC. Reproduce with `python3 -m sieve.sim --gate`; recorded output: [`sim_summary.json`](sim_summary.json). Not a testnet score. Gate: honest-a in [0.60, 0.95]; honest-b below honest-a; keep-all, drop-all, random, copier, poisoner ≤ 0.15. Memorizer v2 and entity are recorded and do not gate.
 
 | Miner | Behaviour | Mean |
 |---|---|---|
@@ -32,7 +32,7 @@ Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, measured 29/12/2026. A
 
 Keep-all, drop-all, and poisoner scored 0. Copier scored 0.0020. honest-a remains the sample miner.
 
-The honest baseline is intentionally below 1.0 so miners can still compete. Subtle poison rows are left for that headroom.
+The honest baseline is intentionally below 1.0 so miners can still compete. Almost all of the gap is in duplicate detection: honest-a averaged `F1_dup` 0.9562 and `F1_poison` 0.9998.
 
 ## Why Bittensor
 
@@ -43,6 +43,6 @@ Dedup with MinHash is cheap on one machine. The paid work is staying ahead of mi
 - Batches are synthetic English sentences written for this subnet, not a live crawl. License: `sieve/taskgen.py`.
 - The task generator is public, and its labels are a deterministic function of record text. A generator-aware solver that reads `sieve/taskgen.py` scores 0.9995 (500 rounds); the constant-free reference miner scores 0.9152; an entity-aware variant without generator constants scores 0.9267. Any public synthetic generator admits such a spec-optimal solver. Trivial and cheating strategies (keep-all, drop-all, random, copier, poisoner) stay at or below 0.0989. Roadmap: rounds drawn from real corpora with hidden labels, model-generated paraphrases, rotating transformation families, a human-audited sample set.
 - HTTP axons currently advertise a LAN address. A judge verifies the subnet with `scripts/show_testnet.py` or `btcli subnet metagraph 792 --network test`, not with taostats mainnet.
-- On testnet, two validators and five miners run on one Mac, and all five miners share one coldkey. The owner validator held 90.2% of validator stake at block 8765466, so on-chain incentive follows its weights. UID 1 runs the same code with its own secret and EMA. Measured epochs are in `docs/TESTNET.md` and `STATUS.md`.
+- On testnet, two validators and five miners run on one Mac, and all five miners share one coldkey. The owner validator held 97.4% of validator stake at block 8765583, 2026-12-29 UTC, so on-chain incentive follows its weights. UID 1 runs the same code with its own secret and EMA. Measured epochs are in `docs/TESTNET.md` and `STATUS.md`.
 - A validator with stake can still relay a challenge to another miner. The 100 alpha floor and the loss of the miner role after a weight commit are the only brakes.
 - Mainnet is out of scope for this hackathon.

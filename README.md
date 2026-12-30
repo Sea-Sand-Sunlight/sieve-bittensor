@@ -11,11 +11,11 @@ flowchart LR
   V -->|"score = (F1_dup × F1_poison)²<br/>EMA α=0.3"| W["Weights on testnet 792"]
 ```
 
-**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). Replacement demo video is built locally (`out/sieve_r5_792.mp4`, 3:38) and is not published yet. Shot list: [`docs/DEMO.md`](docs/DEMO.md).
+**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). The demo video link will be added here. Shot list: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Measured scores
 
-Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, 29/12/2026. Archive: `out/sim/c62f037_20261229T035343Z/`. Not a testnet score.
+Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, 2026-12-29 UTC. Reproduce with `python3 -m sieve.sim --gate`; recorded output: [`docs/sim_summary.json`](docs/sim_summary.json). Not a testnet score.
 
 | Miner | Mean |
 |---|---|
@@ -27,17 +27,17 @@ Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, 29/12/2026. Archive: `
 
 Entity 0.9267 and memorizer v2 0.9995 are recorded and do not gate. honest-a stays the sample miner.
 
-Live testnet, R2c epochs 55–57 on 29/12/2026 after the taskgen v3 restart. Incentive is the raw u16 value.
+Testnet epochs 55–57 on 2026-12-29 UTC, after restarting on taskgen v3 (commit `54bf062`). Each row is the first sample after that epoch's weights were revealed. Incentive is the raw u16 value.
 
-| Epoch | Block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
+| Epoch | Observed block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
 |---|---|---|---|---|
-| 55 | 8764761 | 0.596 / 0.404 | 0.595 / 0.403 | 36307 / 29227 |
-| 56 | 8765103 | 0.596 / 0.404 | 0.595 / 0.403 | 39037 / 26497 |
+| 55 | 8764747 | 0.596 / 0.404 | 0.595 / 0.403 | 36307 / 29227 |
+| 56 | 8765114 | 0.601 / 0.399 | 0.591 / 0.409 | 39037 / 26497 |
 | 57 | 8765466 | 0.589 / 0.411 | 0.590 / 0.410 | 39382 / 26152 |
 
-UID 4–6 stayed at 0. Snapshot metagraph at block 8765583: [`STATUS.md`](STATUS.md). Details: [`docs/TESTNET.md`](docs/TESTNET.md). Incentive: [`docs/INCENTIVE.md`](docs/INCENTIVE.md). Pitch: [`docs/PITCH.md`](docs/PITCH.md).
+UID 4–6 incentive stayed 0 in all three epochs. Their weights were 0 except in epoch 55, where UID 1 gave the copier (UID 5) about 0.002. Metagraph at block 8765583, 2026-12-29 UTC: [`STATUS.md`](STATUS.md) and [`docs/snapshot_8765583.json`](docs/snapshot_8765583.json). Details: [`docs/TESTNET.md`](docs/TESTNET.md). Incentive: [`docs/INCENTIVE.md`](docs/INCENTIVE.md). Pitch: [`docs/PITCH.md`](docs/PITCH.md).
 
-## What to run on a Mac
+## Quickstart
 
 ```bash
 python3 -m venv .venv
@@ -49,9 +49,9 @@ python3 -m sieve.sim --gate
 python3 scripts/local_http_demo.py
 ```
 
-Chain reads on this Mac need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: [`docs/LOCALNET.md`](docs/LOCALNET.md). Demo shot list: [`docs/DEMO.md`](docs/DEMO.md).
+On macOS, chain reads need `export SSL_CERT_FILE=/etc/ssl/cert.pem` when using the Python.org interpreter. Localnet notes: [`docs/LOCALNET.md`](docs/LOCALNET.md). Demo shot list: [`docs/DEMO.md`](docs/DEMO.md).
 
-A hotkey is a validator when it has a validator permit, at least 100 total stake (`--min-validator-stake`), and `last_update > block_at_registration`, meaning it has set weights since registering. Miners and validators share this one rule. A new validator first burns its weight to UID 0 once and waits 120 seconds before querying miners. The standard Bittensor template instead drops any miner with a permit and more than `vpermit_tao_limit` (4096) stake, which would exclude staked miners.
+A hotkey is a validator when it has a validator permit, at least 100 total stake (`--min-validator-stake`), and `last_update > block_at_registration`, meaning it has set weights since registering. Miners and validators share this one rule. A new validator first burns its weight to UID 0 once and waits 120 seconds before querying miners. The standard Bittensor template instead drops any miner with a permit and more than `vpermit_tao_limit` ([default 4096](https://github.com/opentensor/bittensor-subnet-template/blob/539b77c30d60dea236ab1c48a3bde7f495caf516/template/utils/config.py#L229-L233)) stake, which would exclude staked miners.
 
 HTTP miner / validator (local, no chain). Miners require `btauth/1` from a validator hotkey:
 
@@ -95,7 +95,7 @@ The older form `btcli subnet metagraph --netuid 792 --network test` is rejected 
 - `sieve/auth.py` — `btauth/1` sign and verify
 - `neurons/miner.py`, `neurons/validator.py` — local and testnet processes
 - `scripts/show_testnet.py` — public read of NetUID 792
-- `scripts/build_video_r5.py` — replacement demo video (slides, VHS, TTS, SRT)
+- `scripts/check_claims.py` — checks every number in these docs against the snapshot and simulation data
 - `STATUS.md`, `evidence/` — metagraph snapshot and sample round logs
 - `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/TESTNET.md`
 

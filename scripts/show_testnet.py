@@ -26,6 +26,7 @@ async def main() -> None:
         )
         neurons = await client.read("neurons", netuid=NETUID)
         weights = await client.read("weights", netuid=NETUID)
+        graph = await client.read("metagraph", netuid=NETUID)
         payload = {
             "network": "test",
             "netuid": NETUID,
@@ -41,6 +42,7 @@ async def main() -> None:
                     "active": bool(n.active),
                     "validator_permit": bool(n.validator_permit),
                     "stake": str(n.total_stake),
+                    "metagraph_total_stake": int(graph["total_stake"][int(n.uid)]) / 1e9,
                     "incentive": int((n.raw or {}).get("incentive") or 0),
                 }
                 for n in neurons

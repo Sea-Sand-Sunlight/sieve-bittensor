@@ -433,16 +433,16 @@ def run_simulation(rounds: int = 8, seed_round: str = "sim", out_path: Path | No
 
 def _print_gate(gate: dict[str, Any]) -> None:
     for key in GATE_KEYS:
-        print(f"{key} {'XANH' if gate[key] else 'ĐỎ'}")
-    print(f"memorizer {gate['memorizer']:.4f} ghi so, khong chan")
-    print(f"entity {gate['entity']:.4f} ghi so, khong chan")
-    print("GATE", "XANH" if gate["passed"] else "ĐỎ")
+        print(f"{key} {'PASS' if gate[key] else 'FAIL'}")
+    print(f"memorizer {gate['memorizer']:.4f} recorded, not gating")
+    print(f"entity {gate['entity']:.4f} recorded, not gating")
+    print("GATE", "PASS" if gate["passed"] else "FAIL")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rounds", type=int, default=GATE_ROUNDS)
-    parser.add_argument("--gate", action="store_true", help="print XANH/DO per condition; exit 0 or 2")
+    parser.add_argument("--gate", action="store_true", help="print PASS/FAIL per condition; exit 0 or 2")
     args = parser.parse_args()
     out_dir = archive_dir()
     out_path = out_dir / "sim.json"

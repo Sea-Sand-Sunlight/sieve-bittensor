@@ -1,0 +1,86 @@
+{
+  "code": [
+    {
+      "file": "sieve/taskgen.py",
+      "pattern": "N_RECORDS = (\\d+)"
+    },
+    {
+      "file": "sieve/protocol.py",
+      "pattern": "ROUND_TIMEOUT_S = ([\\d.]+)"
+    },
+    {
+      "file": "sieve/incentive.py",
+      "pattern": "EMA_ALPHA = ([\\d.]+)"
+    },
+    {
+      "file": "sieve/auth.py",
+      "pattern": "MAX_AGE_S = ([\\d.]+)"
+    },
+    {
+      "file": "sieve/chain.py",
+      "pattern": "DEFAULT_MIN_VALIDATOR_STAKE = ([\\d.]+)"
+    },
+    {
+      "file": "neurons/validator.py",
+      "pattern": "BOOTSTRAP_SETTLE_S = ([\\d.]+)"
+    },
+    {
+      "file": "neurons/miner.py",
+      "pattern": "--port\", type=int, default=(\\d+)"
+    },
+    {
+      "file": "sieve/http_miner.py",
+      "pattern": "send_error\\((403)"
+    },
+    {
+      "file": "sieve/sim.py",
+      "pattern": "HONEST_LO = ([\\d.]+)"
+    },
+    {
+      "file": "sieve/sim.py",
+      "pattern": "HONEST_HI = ([\\d.]+)"
+    },
+    {
+      "file": "sieve/sim.py",
+      "pattern": "ATTACK_HI = ([\\d.]+)"
+    },
+    {
+      "file": "sieve/miner_logic.py",
+      "pattern": "rng.random\\(\\) < ([\\d.]+)"
+    },
+    {
+      "file": "sieve/miner_logic.py",
+      "pattern": "share: float = ([\\d.]+)",
+      "percent": true
+    },
+    {
+      "file": "requirements.txt",
+      "pattern": "bittensor==(\\d+)"
+    }
+  ],
+  "external": [
+    {
+      "value": "1.0",
+      "source": "Maximum possible F1 score"
+    },
+    {
+      "value": "2024",
+      "source": "Publication year of the cited papers: arXiv 2406.17557, 2402.00159, 2411.12372, 2302.10149"
+    },
+    {
+      "value": "0.01",
+      "source": "https://arxiv.org/abs/2302.10149"
+    },
+    {
+      "value": "60",
+      "source": "https://arxiv.org/abs/2302.10149"
+    },
+    {
+      "value": "4096",
+      "source": "https://github.com/opentensor/bittensor-subnet-template/blob/539b77c30d60dea236ab1c48a3bde7f495caf516/template/utils/config.py#L229-L233"
+    }
+  ],
+  "dates": {
+    "2026-12-26": "Subnet registration date; see docs/TESTNET.md and the NetworkRegisteredAt block from scripts/show_testnet.py"
+  }
+}

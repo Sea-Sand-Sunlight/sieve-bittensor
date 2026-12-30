@@ -1,3 +1,2 @@
-# Stdlib is enough for local simulation and HTTP demo.
+# Required for tests, the local HTTP demo (btauth/1 signing), and chain access.
 bittensor==11.3.17
-
