@@ -29,7 +29,7 @@ btcli subnet metagraph 792 --network test
 | 5 | miner | copier | `5CDPNV5vJTBNz5jTQLLhQVV9sK8KN75vsbd7cXX4to9Wbcfq` |
 | 6 | miner | poisoner | `5HRN3nCWwghCw5HuA3PzYKZrxw1uzakuTueN96qTvsWAhnjn` |
 
-Miners do not set weights. `active` only tracks recent weight updates or registration, so a miner can show `active=false` while it is being scored. Axon records currently advertise a LAN address. The validators on that Mac discover axon endpoints from the metagraph and score over HTTP with `btauth/1`. The on-chain subnet identity is `Sieve` and links to this repository.
+Miners do not set weights. `active` only tracks recent weight updates or registration, so a miner can show `active=false` while it is being scored. As of 2027-01-01 UTC, UID 2 and UID 3 advertise a public IPv4 axon; UID 4–6 still advertise a LAN address. The validators on the Mac discover axon endpoints from the metagraph and score over HTTP with `btauth/1`. The on-chain subnet identity is `Sieve` and links to this repository.
 
 ## Measured result
 

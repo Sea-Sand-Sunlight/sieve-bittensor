@@ -13,7 +13,7 @@ flowchart LR
   V -->|"score = (F1_dup × F1_poison)²<br/>EMA α=0.3"| W["Weights on testnet 792"]
 ```
 
-**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). The demo video link will be added here. Shot list: [`docs/DEMO.md`](docs/DEMO.md).
+**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). Demo video: [https://youtu.be/-Ozf8Nq-8PM](https://youtu.be/-Ozf8Nq-8PM). Shot list: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Measured scores
 
@@ -64,7 +64,26 @@ python3 neurons/validator.py --miner http://127.0.0.1:8091
 
 ## Run a miner
 
-Third-party miners can register on testnet NetUID 792 and serve a public axon. Wallet files stay outside this repo. Do not paste a password or mnemonic.
+Third-party miners can register on testnet NetUID 792 and serve a public axon. Wallet files stay outside this repo. Do not paste a password, mnemonic, or seed. Each miner uses its own wallet. There is no mining swap and no token transfer from the subnet owner.
+
+1. Create a wallet:
+
+```bash
+btcli wallet create --wallet YOUR_WALLET --wallet-hotkey YOUR_HOTKEY
+```
+
+2. Fund the coldkey with test TAO from the public faucet: [https://taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet).
+
+3. Read the live registration burn, then register the hotkey. On 2027-01-01 UTC the burn was 0.0005 test TAO. Check again before you register. Proof-of-work registration is off on this subnet.
+
+```bash
+btcli subnet burn-cost 792 --network test
+btcli subnet register --netuid 792 --network test --wallet YOUR_WALLET --wallet-hotkey YOUR_HOTKEY
+```
+
+`btcli subnet register` uses `--netuid`. `btcli subnet metagraph` and `btcli subnet burn-cost` take the netuid as a positional argument.
+
+4. Serve a public axon. Use your public IPv4 and open that TCP port to the internet:
 
 ```bash
 python3 neurons/miner.py --network test --netuid 792 --port 8091 --strategy honest \
@@ -72,7 +91,7 @@ python3 neurons/miner.py --network test --netuid 792 --port 8091 --strategy hone
   --serve-axon --external-ip YOUR_PUBLIC_IP --external-port 8091
 ```
 
-`--serve-axon` advertises the endpoint on chain. `--external-ip` is the public IPv4 validators will query. Strategies: `honest`, `honest-b`, `lazy`, `copier`, `poisoner`. The current testnet miners advertise a LAN address, so outside validators cannot query them; a public axon is the path for an outside miner.
+`--serve-axon` advertises the endpoint on chain. `--external-ip` is the public IPv4 validators will query. Strategies: `honest`, `honest-b`, `lazy`, `copier`, `poisoner`. As of 2027-01-01 UTC, UID 2 and UID 3 advertise a public IPv4 axon. UID 4–6 still advertise a LAN address, so outside validators cannot query those three. A public axon is the path for an outside miner.
 
 Testnet validator:
 

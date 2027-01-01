@@ -95,8 +95,8 @@ Simulation honest-a share of honest-a + honest-b is 0.9152 / (0.9152 + 0.6170) =
 
 ## Limitations of this testnet deployment
 
-- All 7 neurons (2 validators, 5 miners) run on one machine operated by the subnet owner; the 5 miner hotkeys share one coldkey. This demonstrates incentive mechanics, not decentralization.
-- Miner axons advertise a private LAN address, so outside validators cannot query them. Third-party miners can register and serve their own public axon (see README, "Run a miner").
+- The two validators and miners UID 4–6 still run on one Mac operated by the subnet owner. UID 2 and UID 3 run on a public VPS. The 5 miner hotkeys still share one coldkey. This demonstrates incentive mechanics, not decentralization.
+- As of 2027-01-01 UTC, UID 2 and UID 3 advertise a public IPv4 axon. UID 4–6 still advertise a private LAN address, so outside validators cannot query those three. Third-party miners can register and serve their own public axon (see README, "Run a miner").
 - The owner validator held 97.4% of validator stake at block 8765583, 2026-12-29 UTC, so Yuma consensus follows its weights. UID1 runs the same open-source code independently (own secret, own EMA); its honest-a weight differed from UID0 by 0.0054 on average and 0.0105 at most over 69 samples in the measured window.
 - A validator with stake can still relay a challenge to another miner. The 100 alpha floor and the loss of the miner role after a weight commit are the only brakes.
 - The task generator is public, and its labels are a deterministic function of record text. A generator-aware solver that reads `sieve/taskgen.py` scores 0.9995 (500 rounds); the constant-free reference miner scores 0.9152; an entity-aware variant without generator constants scores 0.9267. Any public synthetic generator admits such a spec-optimal solver. Trivial and cheating strategies (keep-all, drop-all, random, copier, poisoner) stay at or below 0.0989. Roadmap: rounds drawn from real corpora with hidden labels, model-generated paraphrases, rotating transformation families, a human-audited sample set.
