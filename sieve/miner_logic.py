@@ -215,6 +215,57 @@ def _decide_keep_flags(challenge: dict[str, Any], *, near: bool, entities: bool 
     return decisions
 
 
+# Cosine floor for BGE-small paraphrase clustering. Number and name guards stay separate.
+EMBED_BAND = 0.86
+
+
+def _embed_numbers(text: str) -> frozenset[str]:
+    return frozenset(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text)))
+
+
+_NAME_STOP = frozenset(
+    "the a an in on at for and but or near after before during while when once "
+    "following under with as from by to of over into across however many most other".split()
+)
+
+
+def _cap_names(text: str) -> frozenset[str]:
+    return frozenset(tok.lower() for tok in TITLE_RE.findall(text) if tok.lower() not in _NAME_STOP)
+
+
+def honest_ml_decide(challenge: dict[str, Any], catalog: Any = None) -> dict[str, Any]:
+    """honest-a plus CPU sentence embeddings. Does not read the validator pool."""
+    del catalog
+    from sieve.embed import cosine, embed_texts
+
+    decisions = _decide_keep_flags(challenge, near=True, entities=True)
+    records = {rec["id"]: rec["text"] for rec in challenge_records(challenge)}
+    kept = [row for row in decisions if row["keep"]]
+    if len(kept) >= 2:
+        vectors = embed_texts([records[row["id"]] for row in kept])
+        seen: list[tuple[list[float], frozenset[str], frozenset[str] | None]] = []
+        drop_ids: set[str] = set()
+        for row, vec in zip(kept, vectors):
+            text = records[row["id"]]
+            nums = _embed_numbers(text)
+            names = _cap_names(text)
+            if any(
+                nums == prev_nums
+                and names == prev_names
+                and cosine(vec, prev) >= EMBED_BAND
+                for prev, prev_nums, prev_names in seen
+            ):
+                drop_ids.add(row["id"])
+            else:
+                seen.append((vec, nums, names))
+        if drop_ids:
+            for row in decisions:
+                if row["id"] in drop_ids:
+                    row["keep"] = False
+                    row["reason"] = "embed_duplicate"
+    return make_response(challenge["round_id"], decisions)
+
+
 def honest_decide(challenge: dict[str, Any], catalog: Any = None) -> dict[str, Any]:
     del catalog
     return make_response(challenge["round_id"], _decide_keep_flags(challenge, near=True))

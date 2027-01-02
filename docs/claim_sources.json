@@ -13,6 +13,14 @@
       "pattern": "EMA_ALPHA = ([\\d.]+)"
     },
     {
+      "file": "sieve/incentive.py",
+      "pattern": "WEIGHT_POWER = (\\d+)"
+    },
+    {
+      "file": "sieve/hardpool.py",
+      "pattern": "LIVE_HARD_SHARE = ([\\d.]+)"
+    },
+    {
       "file": "sieve/auth.py",
       "pattern": "MAX_AGE_S = ([\\d.]+)"
     },
@@ -86,7 +94,9 @@
   ],
   "dates": {
     "2026-12-26": "Subnet registration date; see docs/TESTNET.md and the NetworkRegisteredAt block from scripts/show_testnet.py",
+    "2026-12-29": "Simulation measurement date of docs/sim_summary.json",
     "2026-12-30": "Measurement date of docs/limit_measures.json",
-    "2027-01-01": "Date UID 2 and UID 3 axons were served on a public IPv4; metagraph read the same day"
+    "2027-01-01": "Date UID 2 and UID 3 axons were served on a public IPv4; metagraph read the same day. Weight-power sweep and hard-mode scores in docs/limit_measures.json. First post-restart epoch samples the same day.",
+    "2027-01-02": "Snapshot date of docs/snapshot_8792195.json"
   }
 }

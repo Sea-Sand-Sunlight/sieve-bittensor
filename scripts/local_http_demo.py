@@ -99,7 +99,13 @@ def main() -> None:
             wait_health(url, strategy, proc)
             urls.append(url)
             specs.append({"url": url, "uid": uid, "hotkey": MINER.ss58_address})
-        result = run_round(specs, secret=b"sieve-local-secret", keypair=VAL, round_id="http-demo")
+        result = run_round(
+            specs,
+            secret=b"sieve-local-secret",
+            keypair=VAL,
+            round_id="http-demo",
+            hard_share=0.0,
+        )
         print(json.dumps({"scores": result["scores"], "weights": result["weights"]}, indent=2))
         if result["scores"]["2"] <= result["scores"]["3"]:
             raise SystemExit("honest miner did not beat lazy miner")

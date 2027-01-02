@@ -1,6 +1,6 @@
 # Sieve demo video
 
-English narration with burned-in captions, about three and a half minutes. Chain figures come from the snapshot at block 8765583, 2026-12-29 UTC ([`snapshot_8765583.json`](snapshot_8765583.json)) and simulation figures from [`sim_summary.json`](sim_summary.json). Narration rounds long numbers; slides show them in full. The replay and terminal shots also show the block and time recorded in the validator log. Axon addresses are omitted.
+English narration with burned-in captions, about three and a half minutes. Chain figures in this recording come from the 2026-12-29 UTC measurement at block 8765583. Current chain figures: [`snapshot_8792195.json`](snapshot_8792195.json). Simulation figures: [`sim_summary.json`](sim_summary.json). Narration rounds long numbers; slides show them in full. The replay and terminal shots also show the block and time recorded in the validator log. Axon addresses are omitted.
 
 ## Shots
 

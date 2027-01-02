@@ -113,6 +113,18 @@ class IncentiveTests(unittest.TestCase):
         self.assertEqual(mixed, {"2": 1.0})
         self.assertNotIn("3", mixed)
 
+    def test_weight_power_one_matches_proportional(self) -> None:
+        weights = normalize_weights({"2": 0.8, "3": 0.2}, power=1)
+        self.assertAlmostEqual(weights["2"], 0.8)
+        self.assertAlmostEqual(weights["3"], 0.2)
+
+    def test_weight_power_raises_the_stronger_ema(self) -> None:
+        proportional = normalize_weights({"2": 0.8, "3": 0.2}, power=1)
+        powered = normalize_weights({"2": 0.8, "3": 0.2}, power=2)
+        self.assertGreater(powered["2"], proportional["2"])
+        self.assertLess(powered["3"], proportional["3"])
+        self.assertAlmostEqual(sum(powered.values()), 1.0)
+
     def test_ema_persists_to_disk(self) -> None:
         path = Path(__file__).resolve().parent.parent / "out" / "ema_test.json"
         save_ema(path, {"2": 0.7, "3": 0.1})

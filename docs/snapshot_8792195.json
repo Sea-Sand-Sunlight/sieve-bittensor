@@ -1,11 +1,11 @@
 {
   "network": "test",
   "netuid": 792,
-  "block": 8765583,
-  "utc": "2026-12-29T08:01:36Z",
-  "date_utc": "2026-12-29",
+  "block": 8792195,
+  "utc": "2027-01-02T00:44:00Z",
+  "date_utc": "2027-01-02",
   "state": "STARTED",
-  "epoch": 57,
+  "epoch": 131,
   "stake_source": "metagraph total_stake, the column btcli subnet metagraph prints",
   "hyperparameters": {
     "tempo": 360,
@@ -20,12 +20,12 @@
       "hotkey": "5GF3jEu6xRgrUkK2ti7cAAxR8VRprGXyE8EmoEXm8FiTNVKR",
       "validator_permit": true,
       "active": true,
-      "stake": "17065.911330483",
-      "stake_neurons_read": "4157.528821547",
+      "stake": "32601.149623182",
+      "stake_neurons_read": "10464.780472739",
       "incentive": 0,
-      "dividends": 63860,
-      "emission": 143830414517,
-      "last_update": 8765561
+      "dividends": 64502,
+      "emission": 145274429564,
+      "last_update": 8792120
     },
     {
       "uid": 1,
@@ -33,37 +33,37 @@
       "hotkey": "5ECkZE4c6tPRJkYpmbhcz8zpPZP5VJsHAdhWFwt6r4Nx4w9k",
       "validator_permit": true,
       "active": true,
-      "stake": "449.396304179",
-      "stake_neurons_read": "449.396304179",
+      "stake": "555.393795792",
+      "stake_neurons_read": "555.393795792",
       "incentive": 0,
-      "dividends": 1674,
-      "emission": 3770409453,
-      "last_update": 8765493
+      "dividends": 1032,
+      "emission": 2326394406,
+      "last_update": 8792159
     },
     {
       "uid": 2,
-      "role": "honest-a",
+      "role": "honest-ml",
       "hotkey": "5Cg4YoAX8QT3rZa2A2GmuzJKKpzRHSkyqKq6GdSxavDMBZRC",
       "validator_permit": true,
       "active": false,
-      "stake": "6584.767046704",
-      "stake_neurons_read": "6584.767046704",
-      "incentive": 39382,
+      "stake": "13306.618047448",
+      "stake_neurons_read": "13306.618047448",
+      "incentive": 39985,
       "dividends": 0,
-      "emission": 88698845334,
+      "emission": 90057531609,
       "last_update": 8745864
     },
     {
       "uid": 3,
-      "role": "honest-b",
+      "role": "honest",
       "hotkey": "5ERu5mStPaBbGu3xRQitLbLpCRjhJweR3J5KSmSsZEReJeVb",
       "validator_permit": true,
       "active": false,
-      "stake": "1385.677451456",
-      "stake_neurons_read": "1385.677451456",
-      "incentive": 26152,
+      "stake": "5586.287429672",
+      "stake_neurons_read": "5586.287429672",
+      "incentive": 25549,
       "dividends": 0,
-      "emission": 58901978636,
+      "emission": 57543292361,
       "last_update": 8757091
     },
     {
@@ -108,106 +108,106 @@
   ],
   "weights": {
     "0": {
-      "2": 0.589375326006799,
-      "3": 0.4106246739932011,
+      "2": 0.8372939823687237,
+      "3": 0.16270601763127635,
       "4": 0.0,
       "5": 0.0,
       "6": 0.0
     },
     "1": {
-      "2": 0.5901183208168999,
-      "3": 0.4098816791831001,
+      "2": 0.766661597314023,
+      "3": 0.233338402685977,
       "4": 0.0,
       "5": 0.0,
       "6": 0.0
     }
   },
-  "owner_stake_share": 0.974342654234079,
-  "owner_stake_share_neurons_read": 0.9024520060746201,
+  "owner_stake_share": 0.9832493457241935,
+  "owner_stake_share_neurons_read": 0.9496020859327087,
   "measured": {
-    "commit": "54bf062",
-    "restart_block": 8764633,
-    "readback_block": 8765521,
+    "commit": "ca217b8",
+    "restart_block": 8788427,
+    "readback_block": 8792197,
     "epochs": [
       {
-        "epoch": 55,
-        "block": 8764747,
-        "utc": "2026-12-29T05:14:35Z",
+        "epoch": 122,
+        "block": 8788864,
+        "utc": "2027-01-01T13:37:48Z",
         "weights": {
           "0": {
-            "2": 0.595648182652718,
-            "3": 0.4043518173472819,
+            "2": 0.8035287338000711,
+            "3": 0.19647126619992888,
             "4": 0.0,
             "5": 0.0,
             "6": 0.0
           },
           "1": {
-            "2": 0.5952478269162648,
-            "3": 0.40284476416251125,
+            "2": 0.7291794158553546,
+            "3": 0.2708205841446453,
             "4": 0.0,
-            "5": 0.0019074089212240115,
+            "5": 0.0,
             "6": 0.0
           }
         },
         "incentive": {
-          "2": 36307,
-          "3": 29227,
+          "2": 38803,
+          "3": 26731,
           "4": 0,
           "5": 0,
           "6": 0
         }
       },
       {
-        "epoch": 56,
-        "block": 8765114,
-        "utc": "2026-12-29T06:27:53Z",
+        "epoch": 123,
+        "block": 8789225,
+        "utc": "2027-01-01T14:50:00Z",
         "weights": {
           "0": {
-            "2": 0.6010455358371165,
-            "3": 0.3989544641628835,
+            "2": 0.8800542522191037,
+            "3": 0.11994574778089624,
             "4": 0.0,
             "5": 0.0,
             "6": 0.0
           },
           "1": {
-            "2": 0.5905703394641747,
-            "3": 0.4094296605358253,
+            "2": 0.8875030470463964,
+            "3": 0.11249695295360364,
             "4": 0.0,
             "5": 0.0,
             "6": 0.0
           }
         },
         "incentive": {
-          "2": 39037,
-          "3": 26497,
+          "2": 52058,
+          "3": 13476,
           "4": 0,
           "5": 0,
           "6": 0
         }
       },
       {
-        "epoch": 57,
-        "block": 8765466,
-        "utc": "2026-12-29T07:38:25Z",
+        "epoch": 124,
+        "block": 8789584,
+        "utc": "2027-01-01T16:01:48Z",
         "weights": {
           "0": {
-            "2": 0.589375326006799,
-            "3": 0.4106246739932011,
+            "2": 0.8054644002802257,
+            "3": 0.19453559971977435,
             "4": 0.0,
             "5": 0.0,
             "6": 0.0
           },
           "1": {
-            "2": 0.5901183208168999,
-            "3": 0.4098816791831001,
+            "2": 0.7926630138974564,
+            "3": 0.20733698610254364,
             "4": 0.0,
             "5": 0.0,
             "6": 0.0
           }
         },
         "incentive": {
-          "2": 39382,
-          "3": 26152,
+          "2": 57681,
+          "3": 7853,
           "4": 0,
           "5": 0,
           "6": 0
@@ -215,34 +215,40 @@
       }
     ],
     "validator_agreement": {
-      "samples": 69,
-      "mean_abs_diff": 0.005369735746804824,
-      "max_abs_diff": 0.010475196372941808
+      "samples": 10,
+      "mean_abs_diff": 0.06634474171453666,
+      "max_abs_diff": 0.18263292824143063
+    },
+    "copier_first_round": {
+      "block": 8788429,
+      "uid1_score": 0.5776,
+      "later_reason": "unknown_id",
+      "later_score": 0.0
     }
   },
   "extrinsics": [
     {
-      "uid": 0,
-      "id": "8764643-0006",
-      "block": 8764643,
-      "call": "commit_timelocked_mechanism_weights"
-    },
-    {
       "uid": 1,
-      "id": "8764678-0008",
-      "block": 8764678,
-      "call": "commit_timelocked_mechanism_weights"
-    },
-    {
-      "uid": 1,
-      "id": "8765493-0006",
-      "block": 8765493,
+      "id": "8788455-0006",
+      "block": 8788455,
       "call": "commit_timelocked_mechanism_weights"
     },
     {
       "uid": 0,
-      "id": "8765561-0006",
-      "block": 8765561,
+      "id": "8788521-0007",
+      "block": 8788521,
+      "call": "commit_timelocked_mechanism_weights"
+    },
+    {
+      "uid": 0,
+      "id": "8792120-0006",
+      "block": 8792120,
+      "call": "commit_timelocked_mechanism_weights"
+    },
+    {
+      "uid": 1,
+      "id": "8792159-0006",
+      "block": 8792159,
       "call": "commit_timelocked_mechanism_weights"
     }
   ]

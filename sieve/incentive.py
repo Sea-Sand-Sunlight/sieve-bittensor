@@ -12,6 +12,7 @@ from typing import Any
 from sieve.protocol import challenge_records, content_hash, parse_response
 
 EMA_ALPHA = 0.3
+WEIGHT_POWER = 5  # U3 2027-01-01: smallest p with five honest-b < 0.50, random <= 0.05, one honest-b >= 0.05
 COPY_PENALTY = 0.25  # kept for docs of the retired v1 rule; unused in v2 scoring
 
 
@@ -89,13 +90,26 @@ def ema_update(prev: dict[str, float], scores: dict[str, float], alpha: float = 
     return out
 
 
-def normalize_weights(scores: dict[str, float], burn_uid: str = "0") -> dict[str, float]:
-    """Score 0 → weight 0. All zero → burn UID 0. Never fall back to 1.0."""
-    positive = {k: max(0.0, float(v)) for k, v in scores.items() if k != burn_uid}
-    total = sum(positive.values())
+def normalize_weights(
+    scores: dict[str, float],
+    burn_uid: str = "0",
+    power: int | None = None,
+) -> dict[str, float]:
+    """Weight = EMA^p / sum(EMA^p). Score 0 → weight 0. All zero → burn UID 0."""
+    exponent = WEIGHT_POWER if power is None else int(power)
+    if exponent < 1:
+        raise ValueError("weight power must be >= 1")
+    powered = {}
+    for key, value in scores.items():
+        if key == burn_uid:
+            continue
+        ema = max(0.0, float(value))
+        if ema > 0:
+            powered[key] = ema ** exponent
+    total = sum(powered.values())
     if total <= 0:
         return {burn_uid: 1.0}
-    return {k: v / total for k, v in positive.items() if v > 0}
+    return {key: value / total for key, value in powered.items()}
 
 
 def load_ema(path: Path) -> dict[str, float]:

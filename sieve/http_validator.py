@@ -10,6 +10,7 @@ from typing import Any
 from sieve.auth import sign_headers
 from sieve.incentive import ema_update, score_round
 from sieve.protocol import ROUND_TIMEOUT_S, make_challenge
+from sieve.hardpool import LIVE_HARD_SHARE
 from sieve.taskgen import generate_task
 
 
@@ -55,6 +56,7 @@ def run_round(
     round_id: str = "local-0",
     block_hash: str = "local",
     timeout: float = ROUND_TIMEOUT_S,
+    hard_share: float = LIVE_HARD_SHARE,
 ) -> dict[str, Any]:
     """Each miner gets its own task. `miners` items: url, uid, hotkey."""
     ordered: list[tuple[str, dict[str, Any] | None]] = []
@@ -64,7 +66,13 @@ def run_round(
     rows = []
     for miner in miners:
         uid = str(miner["uid"])
-        task = generate_task(secret=secret, block_hash=block_hash, uid=int(miner["uid"]), round_id=round_id)
+        task = generate_task(
+            secret=secret,
+            block_hash=block_hash,
+            uid=int(miner["uid"]),
+            round_id=round_id,
+            hard_share=hard_share,
+        )
         challenge = make_challenge(f"{round_id}-u{uid}", task["records"])
         labels = {
             "gold_keep": task["gold_keep"],

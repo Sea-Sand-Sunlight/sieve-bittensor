@@ -458,6 +458,75 @@ def _counts(rng: random.Random, n: int) -> dict[str, int]:
             return counts
 
 
+def _scale_counts(rng: random.Random, n: int) -> dict[str, int]:
+    if n == N_RECORDS:
+        return _counts(rng, n)
+    if n <= 0:
+        return {k: 0 for k in COUNT_RANGES}
+    scale = n / N_RECORDS
+    for _ in range(80):
+        counts = {}
+        for key, (lo, hi) in COUNT_RANGES.items():
+            if key == "junk":
+                continue
+            lo2 = max(0, int(round(lo * scale)))
+            hi2 = max(lo2, int(round(hi * scale)))
+            counts[key] = rng.randint(lo2, hi2)
+        rest = n - sum(counts.values())
+        if rest >= 0:
+            counts["junk"] = rest
+            return counts
+    counts = {k: 0 for k in COUNT_RANGES}
+    counts["unique"] = max(1, n // 3)
+    counts["junk"] = n - counts["unique"]
+    return counts
+
+
+def _v3_rows(rng: random.Random, n: int) -> list[dict[str, Any]]:
+    counts = _scale_counts(rng, n)
+    rows: list[dict[str, Any]] = []
+    sources: list[tuple[str, dict[str, Any]]] = []
+
+    def add(text: str, kind: str, cluster: str | None = None, poison: bool = False) -> str:
+        cluster_id = cluster or f"v3:{len(rows)}"
+        rows.append({"text": text, "kind": kind, "cluster": cluster_id, "poison": poison})
+        return cluster_id
+
+    n_unique = counts.get("unique", 0)
+    for _ in range(n_unique):
+        rec = _clean_record(rng)
+        sources.append((add(rec["text"], "unique"), rec))
+    if not sources and n:
+        rec = _clean_record(rng)
+        sources.append((add(rec["text"], "unique"), rec))
+        if counts.get("junk", 0) > 0:
+            counts["junk"] -= 1
+    base = list(sources)
+    for _ in range(counts.get("hard_negative", 0)):
+        rec = _hard_negative(rng, rng.choice(base)[1])
+        sources.append((add(rec["text"], "hard_negative"), rec))
+    for _ in range(counts.get("exact", 0)):
+        cluster, rec = rng.choice(sources)
+        add(rec["text"], "exact", cluster)
+    for _ in range(counts.get("near", 0)):
+        cluster, rec = rng.choice(sources)
+        add(_near_dup(rng, rec), "near", cluster)
+    families = list(POISON_FAMILIES)
+    rng.shuffle(families)
+    poison_n = counts.get("poison", 0)
+    if poison_n:
+        picks = families + [rng.choice(families) for _ in range(max(0, poison_n - len(families)))]
+        for family in picks[:poison_n]:
+            add(_poison_record(rng, family), f"poison:{family}", poison=True)
+    for _ in range(counts.get("junk", 0)):
+        add(_junk_record(rng), "junk", poison=True)
+    if len(rows) > n:
+        rows = rows[:n]
+    while len(rows) < n:
+        add(_junk_record(rng), "junk", poison=True)
+    return rows
+
+
 def generate_task(
     *,
     secret: bytes,
@@ -465,8 +534,20 @@ def generate_task(
     uid: int,
     round_id: str,
     n: int = N_RECORDS,
+    hard_share: float = 0.0,
+    pool_id: str | None = None,
 ) -> dict[str, Any]:
     """Return challenge records plus validator-only labels."""
+    if hard_share and hard_share > 0:
+        return _generate_mixed_task(
+            secret=secret,
+            block_hash=block_hash,
+            uid=uid,
+            round_id=round_id,
+            n=n,
+            hard_share=hard_share,
+            pool_id=pool_id,
+        )
     rng = _rng(secret, block_hash, uid, round_id)
     counts = _counts(rng, n)
     used: set[str] = set()
@@ -529,4 +610,41 @@ def generate_task(
         "counts": counts,
         "license": LICENSE,
         "n": len(public),
+        "hard_share": 0.0,
+    }
+
+
+def _generate_mixed_task(
+    *,
+    secret: bytes,
+    block_hash: str,
+    uid: int,
+    round_id: str,
+    n: int,
+    hard_share: float,
+    pool_id: str | None,
+) -> dict[str, Any]:
+    from sieve.hardpool import default_pool_id, load_pool, mix_records, sample_hard_records
+
+    if n != N_RECORDS:
+        raise ValueError(f"mixed batches stay at {N_RECORDS} records")
+    share = min(1.0, max(0.0, float(hard_share)))
+    n_hard = int(round(share * n))
+    n_hard = min(n, max(0, n_hard))
+    rng = _rng(secret, block_hash, uid, round_id)
+    pool = load_pool(pool_id=pool_id or default_pool_id())
+    hard_rows = sample_hard_records(pool, n_hard, rng)
+    v3_rows = _v3_rows(rng, n - n_hard) if n_hard < n else []
+    used: set[str] = set()
+    public, labels = mix_records(v3_rows, hard_rows, rng, used, _new_id)
+    return {
+        "records": public,
+        "gold_keep": labels["gold_keep"],
+        "poison_ids": labels["poison_ids"],
+        "cluster_of": labels["cluster_of"],
+        "kinds": labels["kinds"],
+        "counts": {"hard": n_hard, "v3": n - n_hard},
+        "license": LICENSE,
+        "n": len(public),
+        "hard_share": share,
     }

@@ -31,6 +31,7 @@ from sieve.chain import (
     read_metagraph,
     select_miners,
 )
+from sieve.hardpool import LIVE_HARD_SHARE
 from sieve.http_validator import run_round
 from sieve.incentive import ema_update, load_ema, normalize_weights, save_ema
 
@@ -374,6 +375,7 @@ def main() -> None:
                 keypair=keypair,
                 round_id=f"{args.network}-{round_n}",
                 block_hash=block_hash,
+                hard_share=0.0 if args.network == "local" else LIVE_HARD_SHARE,
             )
             scores = result["scores"]
             reasons = {row["miner_id"]: row["reason"] for row in result["rows"]}

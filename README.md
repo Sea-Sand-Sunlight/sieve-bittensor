@@ -29,15 +29,15 @@ Local simulation, 500 rounds, seed `sieve-sim-secret-v3`, 2026-12-29 UTC. Reprod
 
 Entity 0.9267 and memorizer v2 0.9995 are recorded and do not gate. honest-a stays the sample miner.
 
-Testnet epochs 55–57 on 2026-12-29 UTC, after restarting on taskgen v3 (commit `54bf062`). Each row is the first sample after that epoch's weights were revealed. Incentive is the raw u16 value.
+Testnet epochs 122–124 on 2027-01-01 UTC, after restarting on live hard-share 0.5 and `WEIGHT_POWER` 5. Each row is the first sample after that epoch's weights were revealed on both validators. Incentive is the raw u16 value.
 
 | Epoch | Observed block | UID 0 weight (2 / 3) | UID 1 weight (2 / 3) | Incentive (2 / 3) |
 |---|---|---|---|---|
-| 55 | 8764747 | 0.596 / 0.404 | 0.595 / 0.403 | 36307 / 29227 |
-| 56 | 8765114 | 0.601 / 0.399 | 0.591 / 0.409 | 39037 / 26497 |
-| 57 | 8765466 | 0.589 / 0.411 | 0.590 / 0.410 | 39382 / 26152 |
+| 122 | 8788864 | 0.804 / 0.196 | 0.729 / 0.271 | 38803 / 26731 |
+| 123 | 8789225 | 0.880 / 0.120 | 0.888 / 0.112 | 52058 / 13476 |
+| 124 | 8789584 | 0.805 / 0.195 | 0.793 / 0.207 | 57681 / 7853 |
 
-UID 4–6 incentive stayed 0 in all three epochs. Their weights were 0 except in epoch 55, where UID 1 gave the copier (UID 5) about 0.002. Metagraph at block 8765583, 2026-12-29 UTC: [`STATUS.md`](STATUS.md) and [`docs/snapshot_8765583.json`](docs/snapshot_8765583.json). Details: [`docs/TESTNET.md`](docs/TESTNET.md). Incentive: [`docs/INCENTIVE.md`](docs/INCENTIVE.md). Pitch: [`docs/PITCH.md`](docs/PITCH.md).
+UID 4–6 incentive and weights stayed 0 in all three epochs. Metagraph at block 8792195, 2027-01-02 UTC: [`STATUS.md`](STATUS.md) and [`docs/snapshot_8792195.json`](docs/snapshot_8792195.json). Details: [`docs/TESTNET.md`](docs/TESTNET.md). Incentive: [`docs/INCENTIVE.md`](docs/INCENTIVE.md). Pitch: [`docs/PITCH.md`](docs/PITCH.md).
 
 ## Quickstart
 
@@ -91,7 +91,7 @@ python3 neurons/miner.py --network test --netuid 792 --port 8091 --strategy hone
   --serve-axon --external-ip YOUR_PUBLIC_IP --external-port 8091
 ```
 
-`--serve-axon` advertises the endpoint on chain. `--external-ip` is the public IPv4 validators will query. Strategies: `honest`, `honest-b`, `lazy`, `copier`, `poisoner`. As of 2027-01-01 UTC, UID 2 and UID 3 advertise a public IPv4 axon. UID 4–6 still advertise a LAN address, so outside validators cannot query those three. A public axon is the path for an outside miner.
+`--serve-axon` advertises the endpoint on chain. `--external-ip` is the public IPv4 validators will query. Strategies: `honest`, `honest-ml`, `honest-b`, `lazy`, `copier`, `poisoner`. `honest-ml` needs the public BGE-small embedding model on CPU. Live testnet rounds mix share 0.5 from a validator-local pool with hidden labels. As of 2027-01-01 UTC, UID 2 and UID 3 advertise a public IPv4 axon. UID 4–6 still advertise a LAN address, so outside validators cannot query those three. A public axon is the path for an outside miner.
 
 Testnet validator:
 
@@ -111,7 +111,7 @@ The older form `btcli subnet metagraph --netuid 792 --network test` is rejected 
 ## Layout
 
 - `sieve/taskgen.py` — validator-side batch generator; labels never go on the wire
-- `sieve/incentive.py` — duplicate F1, poison F1, EMA, burn on all-zero
+- `sieve/incentive.py` — duplicate F1, poison F1, EMA, `EMA^p` weights, burn on all-zero
 - `sieve/miner_logic.py` — honest / honest-b / lazy / poisoner / copier
 - `sieve/auth.py` — `btauth/1` sign and verify
 - `neurons/miner.py`, `neurons/validator.py` — local and testnet processes

@@ -13,6 +13,7 @@ from sieve.miner_logic import (
     copy_decide,
     honest_b_decide,
     honest_decide,
+    honest_ml_decide,
     lazy_decide,
     poison_decide,
     replay_decide,
@@ -21,6 +22,7 @@ from sieve.protocol import MAX_BODY_BYTES, challenge_records, parse_response
 
 STRATEGIES: dict[str, Callable[..., dict[str, Any]]] = {
     "honest": honest_decide,
+    "honest-ml": honest_ml_decide,
     "honest-b": honest_b_decide,
     "lazy": lazy_decide,
     "poisoner": poison_decide,

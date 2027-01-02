@@ -323,6 +323,7 @@ class IsolationTests(unittest.TestCase):
                     mods = [node.module] + [f"{node.module}.{a.name}" for a in node.names]
                 for mod in mods:
                     self.assertNotIn("taskgen", mod, f"{path.name} imports {mod}")
+                    self.assertNotIn("hardpool", mod, f"{path.name} imports {mod}")
                     if mod.startswith("sieve."):
                         target = ROOT / (mod.replace(".", "/") + ".py")
                         if target.exists():
