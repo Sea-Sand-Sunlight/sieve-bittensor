@@ -13,7 +13,7 @@ flowchart LR
   V -->|"score = (F1_dup × F1_poison)²<br/>EMA α=0.3"| W["Weights on testnet 792"]
 ```
 
-**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). Demo video: [https://youtu.be/-Ozf8Nq-8PM](https://youtu.be/-Ozf8Nq-8PM). Shot list: [`docs/DEMO.md`](docs/DEMO.md).
+**Live testnet NetUID: `792`.** Localnet id `2` is not the submission id. Full metagraph: [`STATUS.md`](STATUS.md). Demo video: [https://youtu.be/gBrdCmzLY4I](https://youtu.be/gBrdCmzLY4I). Shot list: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Measured scores
 
