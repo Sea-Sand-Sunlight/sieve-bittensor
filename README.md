@@ -119,6 +119,8 @@ The older form `btcli subnet metagraph --netuid 792 --network test` is rejected 
 - `scripts/check_claims.py` — checks every number in these docs against the snapshot and simulation data
 - `STATUS.md`, `evidence/` — metagraph snapshot and sample round logs
 - `docs/INCENTIVE.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/TESTNET.md`
+- `docs/MARKET.md`, `docs/SCALE.md`, `docs/ECONOMICS.md` — buyers, measured throughput, emission and costs
+- `site/` — verify page built by `scripts/build_site.py`
 
 ## Disclosure
 

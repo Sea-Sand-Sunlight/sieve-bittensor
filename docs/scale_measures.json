@@ -1,0 +1,54 @@
+{
+  "date_utc": "2027-01-02",
+  "hard_share": 0.0,
+  "batch": 64,
+  "batches": 20,
+  "rows": 1280,
+  "mac": {
+    "cpu": "Apple M1 Pro",
+    "ncpu": 10,
+    "ram_gb": 32,
+    "honest_a_seconds": 0.4947334169410169,
+    "honest_a_rows_per_sec": 2587.25195462712,
+    "honest_a_mean_score": 0.9168047995286346,
+    "honest_ml_seconds": 4.702786084031686,
+    "honest_ml_rows_per_sec": 272.17908217136244,
+    "honest_ml_mean_score": 0.9681088690910047,
+    "sequential_honest_seconds": {
+      "1": 0.024258708814159036,
+      "2": 0.04857824998907745,
+      "3": 0.07290316699072719,
+      "4": 0.09313829196617007,
+      "5": 0.11595445917919278
+    }
+  },
+  "vps": {
+    "cpu": "Intel Xeon Processor Skylake",
+    "ncpu": 2,
+    "ram_mib": 3910,
+    "note": "measured while the two public miners stayed up",
+    "honest_a_seconds": 2.384524943001452,
+    "honest_a_rows_per_sec": 536.7945526243215,
+    "honest_a_mean_score": 0.9168047995286346,
+    "honest_ml_seconds": 26.77622706099646,
+    "honest_ml_rows_per_sec": 47.8035982098654,
+    "honest_ml_mean_score": 0.9681088690910047,
+    "monthly_usd": 20.0,
+    "hourly_usd": 0.027,
+    "price_source": "https://www.vultr.com/pricing/compute/ vc2-2c-4gb Regular Cloud Compute, listed 2026-12-10, read 2027-01-02"
+  },
+  "live_validator_round": {
+    "miners": 5,
+    "samples": 199,
+    "uid0_median_seconds": 34.931313,
+    "uid0_mean_seconds": 36.0802928040201,
+    "uid0_min_seconds": 34.707439,
+    "uid0_max_seconds": 80.952449,
+    "uid1_median_seconds": 34.942057,
+    "uid1_mean_seconds": 36.08007952763819,
+    "uid1_min_seconds": 34.619481,
+    "uid1_max_seconds": 78.793279,
+    "window_start_utc": "2027-01-01T23:04:58Z",
+    "window_end_utc": "2027-01-02T01:04:38Z"
+  }
+}
